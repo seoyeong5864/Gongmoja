@@ -1,0 +1,476 @@
+{
+  "version": "1.0",
+  "description": "Skill activation triggers for Next.js (App Router) frontend project with Spring Boot backend.",
+  "skills": {
+    "skill-developer": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Meta-skill for creating and managing Claude Code skills",
+      "promptTriggers": {
+        "keywords": [
+          "skill system",
+          "create skill",
+          "add skill",
+          "skill triggers",
+          "skill rules",
+          "hook system",
+          "skill development",
+          "skill-rules.json",
+          "스킬 시스템",
+          "스킬 만들기",
+          "스킬 추가",
+          "스킬 트리거",
+          "스킬 규칙",
+          "훅 시스템",
+          "스킬 개발"
+        ],
+        "intentPatterns": [
+          "(how do|how does|explain).*?skill",
+          "(create|add|modify|build).*?skill",
+          "skill.*?(work|trigger|activate|system)",
+          "(어떻게|설명).*?스킬",
+          "(만들|추가|수정).*?스킬",
+          "스킬.*?(작동|트리거|활성화|시스템)"
+        ]
+      }
+    },
+    "nextjs-app-router": {
+      "type": "guardrail",
+      "enforcement": "suggest",
+      "priority": "critical",
+      "description": "Next.js App Router conventions and patterns",
+      "promptTriggers": {
+        "keywords": [
+          "page",
+          "layout",
+          "loading",
+          "error boundary",
+          "not found",
+          "route",
+          "routing",
+          "app router",
+          "route group",
+          "parallel route",
+          "intercepting route",
+          "middleware",
+          "metadata",
+          "SEO",
+          "페이지",
+          "레이아웃",
+          "로딩",
+          "에러 바운더리",
+          "라우팅",
+          "라우트",
+          "미들웨어",
+          "메타데이터",
+          "검색엔진"
+        ],
+        "intentPatterns": [
+          "(create|add|make|build).*?(page|route|layout)",
+          "(how to|how do).*?(route|page|layout|navigate)",
+          "(structure|organize|design).*?(page|route|app)",
+          "(만들|추가|생성|작성).*?(페이지|라우트|레이아웃)",
+          "(어떻게|방법).*?(라우팅|페이지|레이아웃|이동)",
+          "(구조|설계|구성).*?(페이지|라우트|앱)"
+        ]
+      },
+      "fileTriggers": {
+        "pathPatterns": [
+          "app/**/page.tsx",
+          "app/**/layout.tsx",
+          "app/**/loading.tsx",
+          "app/**/error.tsx",
+          "app/**/not-found.tsx",
+          "app/**/route.ts",
+          "middleware.ts"
+        ],
+        "pathExclusions": ["**/*.test.tsx", "**/*.test.ts"]
+      }
+    },
+    "server-client-components": {
+      "type": "guardrail",
+      "enforcement": "block",
+      "priority": "critical",
+      "description": "Server Component and Client Component boundary management",
+      "promptTriggers": {
+        "keywords": [
+          "use client",
+          "use server",
+          "server component",
+          "client component",
+          "server action",
+          "data fetching",
+          "서버 컴포넌트",
+          "클라이언트 컴포넌트",
+          "서버 액션",
+          "데이터 페칭",
+          "데이터 가져오기"
+        ],
+        "intentPatterns": [
+          "(create|add|make|build).*?component",
+          "(should|when).*?(server|client).*?component",
+          "use client.*?(need|add|include)",
+          "(만들|추가|생성|작성).*?컴포넌트",
+          "(언제|어떻게).*?(서버|클라이언트).*?컴포넌트",
+          "use client.*?(필요|추가|언제)",
+          "컴포넌트.*?(서버|클라이언트).*?(차이|구분|선택)"
+        ]
+      },
+      "fileTriggers": {
+        "pathPatterns": ["app/**/*.tsx", "components/**/*.tsx"],
+        "pathExclusions": ["**/*.test.tsx", "**/*.test.ts"],
+        "contentPatterns": [
+          "'use client'",
+          "\"use client\"",
+          "'use server'",
+          "\"use server\""
+        ]
+      },
+      "blockMessage": "⚠️ Server/Client Component boundary check required\n\n📋 Checklist:\n1. Verify 'use client' is truly necessary (Server Component is the default)\n2. Data fetching should happen in Server Components\n3. Only interactive parts should be Client Components\n4. Keep 'use client' as low in the component tree as possible"
+    },
+    "frontend-component-guidelines": {
+      "type": "guardrail",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "React component + Shadcn/ui + Tailwind CSS best practices",
+      "promptTriggers": {
+        "keywords": [
+          "component",
+          "UI",
+          "interface",
+          "modal",
+          "dialog",
+          "form",
+          "button",
+          "card",
+          "table",
+          "shadcn",
+          "tailwind",
+          "styling",
+          "React",
+          "컴포넌트",
+          "모달",
+          "다이얼로그",
+          "폼",
+          "버튼",
+          "카드",
+          "테이블",
+          "스타일링",
+          "스타일",
+          "입력창",
+          "입력 폼",
+          "드롭다운",
+          "셀렉트"
+        ],
+        "intentPatterns": [
+          "(create|add|make|build|update|modify).*?(component|UI|modal|dialog|form|button|card|table)",
+          "(how to|best practice).*?(component|react|shadcn|tailwind)",
+          "(style|design|layout).*?(component|UI)",
+          "(만들|추가|생성|작성|수정|변경).*?(컴포넌트|모달|다이얼로그|폼|버튼|카드|테이블)",
+          "(어떻게|방법|best practice).*?(컴포넌트|shadcn|tailwind|스타일)",
+          "(스타일|디자인|레이아웃).*?(컴포넌트|UI)",
+          "(구현|개발).*?(화면|UI|인터페이스)"
+        ]
+      },
+      "fileTriggers": {
+        "pathPatterns": [
+          "components/**/*.tsx",
+          "components/**/*.ts",
+          "app/**/*.tsx"
+        ],
+        "pathExclusions": ["**/*.test.tsx", "**/*.test.ts", "components/ui/**"]
+      }
+    },
+    "spring-api-integration": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Spring Boot API integration patterns (API client, token management, error mapping)",
+      "promptTriggers": {
+        "keywords": [
+          "api",
+          "API call",
+          "API integration",
+          "fetch",
+          "apiClient",
+          "api client",
+          "spring",
+          "backend integration",
+          "endpoint",
+          "request",
+          "response",
+          "DTO",
+          "API 연동",
+          "API 호출",
+          "백엔드 연동",
+          "백엔드 연결",
+          "엔드포인트",
+          "요청",
+          "응답",
+          "데이터 요청",
+          "서버 통신",
+          "HTTP 요청"
+        ],
+        "intentPatterns": [
+          "(call|connect|integrate|fetch).*?(api|backend|spring|endpoint)",
+          "(how to|how do).*?(call|fetch|connect).*?api",
+          "(create|add|implement).*?(api.*?client|api.*?hook)",
+          "(호출|연동|연결|통신).*?(api|백엔드|스프링|서버|엔드포인트)",
+          "(어떻게|방법).*?(api|백엔드|서버).*?(호출|연동|연결)",
+          "(만들|추가|구현).*?(api.*?클라이언트|api.*?훅)",
+          "(데이터|정보).*?(가져오기|불러오기|조회|요청)"
+        ]
+      },
+      "fileTriggers": {
+        "pathPatterns": [
+          "lib/api-client.ts",
+          "lib/api/**/*.ts",
+          "hooks/use*Api*.ts",
+          "hooks/use*Query*.ts",
+          "types/**/*.ts",
+          "app/api/**/*.ts"
+        ],
+        "contentPatterns": [
+          "apiClient\\.",
+          "fetch\\(",
+          "axios\\.",
+          "useQuery",
+          "useMutation",
+          "Authorization.*Bearer"
+        ]
+      }
+    },
+    "authentication-flow": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Authentication flow (JWT tokens, httpOnly cookies, middleware protection, session management)",
+      "promptTriggers": {
+        "keywords": [
+          "login",
+          "logout",
+          "auth",
+          "authentication",
+          "authorization",
+          "token",
+          "JWT",
+          "cookie",
+          "session",
+          "sign in",
+          "sign up",
+          "password",
+          "protected route",
+          "permission",
+          "로그인",
+          "로그아웃",
+          "인증",
+          "인가",
+          "토큰",
+          "쿠키",
+          "세션",
+          "회원가입",
+          "비밀번호",
+          "보호 라우트",
+          "권한",
+          "접근 제어",
+          "미들웨어 보호"
+        ],
+        "intentPatterns": [
+          "(implement|create|add|build).*?(login|auth|sign.*?in|sign.*?up)",
+          "(protect|guard|secure).*?(route|page|endpoint)",
+          "(how to|how do).*?(auth|login|token|session)",
+          "middleware.*?(auth|token|redirect|protect)",
+          "(구현|만들|추가).*?(로그인|인증|회원가입)",
+          "(보호|제한|막기).*?(라우트|페이지|접근)",
+          "(어떻게|방법).*?(인증|로그인|토큰|세션)",
+          "미들웨어.*?(인증|토큰|리다이렉트|보호)",
+          "(로그인|회원가입).*?(페이지|화면|기능).*?(만들|구현|추가)"
+        ]
+      },
+      "fileTriggers": {
+        "pathPatterns": [
+          "middleware.ts",
+          "app/(auth)/**/*.tsx",
+          "app/login/**/*.tsx",
+          "app/signup/**/*.tsx",
+          "lib/auth*.ts",
+          "hooks/useAuth*.ts"
+        ],
+        "contentPatterns": [
+          "cookies\\(\\)",
+          "httpOnly",
+          "accessToken",
+          "refreshToken",
+          "Authorization",
+          "middleware"
+        ]
+      }
+    },
+    "tanstack-query-patterns": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "medium",
+      "description": "Server state management patterns with TanStack Query",
+      "promptTriggers": {
+        "keywords": [
+          "tanstack",
+          "react query",
+          "useQuery",
+          "useMutation",
+          "useInfiniteQuery",
+          "query key",
+          "cache",
+          "server state",
+          "stale",
+          "refetch",
+          "invalidate",
+          "optimistic update",
+          "서버 상태",
+          "캐시",
+          "캐싱",
+          "낙관적 업데이트",
+          "쿼리 무효화",
+          "데이터 캐싱",
+          "리페치"
+        ],
+        "intentPatterns": [
+          "(use|implement|add).*?(tanstack|react.*?query|useQuery|useMutation)",
+          "(how to|best practice).*?(query|cache|fetch|server.*?state)",
+          "(사용|구현|추가).*?(tanstack|react query|useQuery|useMutation)",
+          "(어떻게|방법).*?(쿼리|캐시|서버 상태|데이터 관리)",
+          "(캐시|캐싱).*?(어떻게|방법|설정|처리)",
+          "(무한 스크롤|무한 로딩|페이지네이션).*?(구현|만들)"
+        ]
+      },
+      "fileTriggers": {
+        "pathPatterns": ["hooks/**/*.ts", "hooks/**/*.tsx", "lib/query*.ts"],
+        "contentPatterns": [
+          "useQuery",
+          "useMutation",
+          "useInfiniteQuery",
+          "queryClient",
+          "QueryClientProvider"
+        ]
+      }
+    },
+    "nextjs-optimization": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "medium",
+      "description": "Next.js performance optimization (images, fonts, bundle, caching)",
+      "promptTriggers": {
+        "keywords": [
+          "performance",
+          "optimization",
+          "bundle size",
+          "image",
+          "next/image",
+          "next/link",
+          "next/font",
+          "next/dynamic",
+          "lazy load",
+          "caching",
+          "revalidate",
+          "ISR",
+          "SSG",
+          "SSR",
+          "성능",
+          "최적화",
+          "번들 크기",
+          "이미지 최적화",
+          "레이지 로드",
+          "지연 로딩",
+          "캐싱 전략",
+          "빌드 최적화",
+          "로딩 속도"
+        ],
+        "intentPatterns": [
+          "(optimize|improve|speed.*?up).*?(performance|loading|bundle)",
+          "(how to|best practice).*?(cache|revalidate|optimize|image)",
+          "(reduce).*?(bundle|size)",
+          "(최적화|개선|빠르게).*?(성능|로딩|번들)",
+          "(어떻게|방법).*?(캐시|최적화|이미지|성능)",
+          "(줄이기|감소).*?(번들|크기|용량)",
+          "(속도|로딩).*?(개선|빠르게|최적화)"
+        ]
+      },
+      "fileTriggers": {
+        "pathPatterns": ["next.config.js", "next.config.mjs", "next.config.ts"],
+        "contentPatterns": [
+          "next/image",
+          "next/dynamic",
+          "next/font",
+          "revalidate",
+          "generateStaticParams"
+        ]
+      }
+    },
+    "error-handling": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "medium",
+      "description": "Next.js error handling patterns (error.tsx, error boundaries, API error mapping)",
+      "promptTriggers": {
+        "keywords": [
+          "error handling",
+          "error boundary",
+          "error.tsx",
+          "try catch",
+          "exception",
+          "error message",
+          "404",
+          "500",
+          "not found",
+          "에러 처리",
+          "에러 바운더리",
+          "예외 처리",
+          "에러 메시지",
+          "찾을 수 없음",
+          "페이지 없음",
+          "서버 에러",
+          "에러 페이지"
+        ],
+        "intentPatterns": [
+          "(add|implement|create).*?(error.*?handling|error.*?boundary|error.*?page)",
+          "(handle|catch).*?(error|exception)",
+          "(how to|best practice).*?(error|exception)",
+          "(추가|구현|만들).*?(에러.*?처리|에러.*?바운더리|에러.*?페이지)",
+          "(처리|잡기|캐치).*?(에러|예외|오류)",
+          "(어떻게|방법).*?(에러|예외|오류).*?(처리|핸들링)",
+          "(에러|오류).*?(났을|발생|뜨면).*?(어떻게|처리)"
+        ]
+      },
+      "fileTriggers": {
+        "pathPatterns": [
+          "app/**/error.tsx",
+          "app/**/not-found.tsx",
+          "app/global-error.tsx"
+        ],
+        "contentPatterns": [
+          "error\\.tsx",
+          "ErrorBoundary",
+          "useRouter.*?push.*?error"
+        ]
+      }
+    }
+  },
+  "notes": {
+    "enforcement_types": {
+      "suggest": "Skill suggestion appears but doesn't block execution",
+      "block": "Requires skill to be used before proceeding (guardrail)",
+      "warn": "Shows warning but allows proceeding"
+    },
+    "priority_levels": {
+      "critical": "Highest - Always trigger when matched",
+      "high": "Important - Trigger for most matches",
+      "medium": "Moderate - Trigger for clear matches",
+      "low": "Optional - Trigger only for explicit matches"
+    },
+    "customization": {
+      "pathPatterns": "Adjust to match your project structure",
+      "keywords": "Add domain-specific terms relevant to your project",
+      "intentPatterns": "Use regex for flexible user intent matching"
+    }
+  }
+}
