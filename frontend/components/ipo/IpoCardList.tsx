@@ -17,7 +17,7 @@ export function IpoCardList({ isLoggedIn }: Props) {
 
   const [filter, setFilter] = useState<FilterType>('전체')
   const [favorites, setFavorites] = useState<Set<number>>(
-    () => new Set(schedules.filter((s) => s.isFavorite).map((s) => s.stockId)),
+    () => new Set(schedules.filter((s) => s.isFavorite).map((s) => s.stockId))
   )
 
   const toggleFavorite = (stockId: number) => {
@@ -36,12 +36,12 @@ export function IpoCardList({ isLoggedIn }: Props) {
 
   const ddaySubscriptions = useMemo(
     () => schedules.filter((s) => s.scheduleType === 'SUBSCRIPTION' && s.isSubscriptionDday),
-    [schedules],
+    [schedules]
   )
 
   const nonDdaySchedules = useMemo(
     () => schedules.filter((s) => !(s.scheduleType === 'SUBSCRIPTION' && s.isSubscriptionDday)),
-    [schedules],
+    [schedules]
   )
 
   const filtered = useMemo(() => {
@@ -85,7 +85,7 @@ export function IpoCardList({ isLoggedIn }: Props) {
             onClick={() => setFilter(tab)}
             className={cn(
               'shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-colors',
-              filter === tab ? 'bg-blue-500 text-white' : 'bg-white text-gray-500 shadow-sm',
+              filter === tab ? 'bg-blue-500 text-white' : 'bg-white text-gray-500 shadow-sm'
             )}
           >
             {tab}
@@ -98,7 +98,6 @@ export function IpoCardList({ isLoggedIn }: Props) {
         <p className="text-sm font-bold">
           이번주 일정 <span className="text-blue-500">{totalCount}건</span>
         </p>
-        <span className="text-xs text-gray-400">필터 편집</span>
       </div>
 
       {/* 카드 목록 */}

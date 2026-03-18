@@ -10,12 +10,6 @@ const notoSansKR = Noto_Sans_KR({
   variable: '--font-noto-sans-kr',
 })
 
-const notoSansKR = Noto_Sans_KR({
-  variable: '--font-noto-sans-kr',
-  subsets: ['latin'],
-  weight: ['400', '500', '700'],
-})
-
 export const metadata: Metadata = {
   title: 'App',
   description: '',
