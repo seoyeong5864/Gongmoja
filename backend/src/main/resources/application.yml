@@ -1,12 +1,3 @@
 spring:
-  application:
-    name: ipo
   profiles:
     active: local
-  jpa:
-    hibernate:
-      ddl-auto: update
-    properties:
-      hibernate:
-        format_sql: true
-    open-in-view: false
