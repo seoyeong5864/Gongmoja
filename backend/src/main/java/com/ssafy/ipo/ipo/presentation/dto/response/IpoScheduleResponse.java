@@ -18,12 +18,7 @@ import java.util.stream.Collectors;
 public class IpoScheduleResponse {
     private Integer ipoId;
     private String companyName;
-    private LocalDateTime dfStartDt;
-    private LocalDateTime dfEndDt;
-    private LocalDateTime subStartDt;
-    private LocalDateTime subEndDt;
-    private LocalDateTime refundDt;
-    private LocalDateTime listingDt;
+    private LocalDateTime targetDate; // 해당 카드의 단일 기준일 (청약마감일, 환불일, 상장일 중 1)
     private Integer hopePriceMin;
     private Integer hopePriceMax;
     private Integer finalPrice;
@@ -53,7 +48,7 @@ public class IpoScheduleResponse {
                     ipo.getSubStartDt() != null ? ipo.getSubStartDt().toLocalDate() : null,
                     ipo.getSubEndDt() != null ? ipo.getSubEndDt().toLocalDate() : null,
                     today);
-            responses.add(createResponse(ipo, "청약", dDayStr));
+            responses.add(createResponse(ipo, "청약", dDayStr, ipo.getSubEndDt()));
         }
 
         // 2. 환불
@@ -61,7 +56,7 @@ public class IpoScheduleResponse {
             String dDayStr = calculateSingleDday(
                     ipo.getRefundDt() != null ? ipo.getRefundDt().toLocalDate() : null,
                     today);
-            responses.add(createResponse(ipo, "환불", dDayStr));
+            responses.add(createResponse(ipo, "환불", dDayStr, ipo.getRefundDt()));
         }
 
         // 3. 상장
@@ -69,13 +64,13 @@ public class IpoScheduleResponse {
             String dDayStr = calculateSingleDday(
                     ipo.getListingDt() != null ? ipo.getListingDt().toLocalDate() : null,
                     today);
-            responses.add(createResponse(ipo, "상장", dDayStr));
+            responses.add(createResponse(ipo, "상장", dDayStr, ipo.getListingDt()));
         }
 
         return responses;
     }
 
-    private static IpoScheduleResponse createResponse(Ipo ipo, String scheduleType, String dDay) {
+    private static IpoScheduleResponse createResponse(Ipo ipo, String scheduleType, String dDay, LocalDateTime targetDate) {
         List<BrokerInfo> brokerInfos = ipo.getIpoBrokers().stream()
                 .map(ib -> {
                     String rateType = null;
@@ -100,12 +95,7 @@ public class IpoScheduleResponse {
         return IpoScheduleResponse.builder()
                 .ipoId(ipo.getIpoId())
                 .companyName(ipo.getCompany().getCompanyName())
-                .dfStartDt(ipo.getDfStartDt())
-                .dfEndDt(ipo.getDfEndDt())
-                .subStartDt(ipo.getSubStartDt())
-                .subEndDt(ipo.getSubEndDt())
-                .refundDt(ipo.getRefundDt())
-                .listingDt(ipo.getListingDt())
+                .targetDate(targetDate)
                 .hopePriceMin(ipo.getHopePriceMin())
                 .hopePriceMax(ipo.getHopePriceMax())
                 .finalPrice(ipo.getFinalPrice())
