@@ -333,3 +333,12 @@ CREATE TABLE `ipo_analysis` (
     PRIMARY KEY (`ipo_id`),
     CONSTRAINT `fk_ia_ipo` FOREIGN KEY (`ipo_id`) REFERENCES `ipo` (`ipo_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- --------------------------------------------------------
+-- 뱃지 초기 데이터
+-- --------------------------------------------------------
+INSERT INTO `badge` (`badge_id`, `code`, `name`, `description`, `icon_url`) VALUES
+(1, 'LIGHT_SELLER',       '빛의 매도자',      '상장 당일 1분 이내 매도',  'icon'),
+(2, 'PRO_SUBSCRIBER',     '프로청약러',        '3회 이상 청약 완료',       'icon'),
+(3, 'FIRST_SUBSCRIPTION', '청약 인증 완료',    '1회 이상 청약 완료',       'icon'),
+(4, 'MYDATA_CONNECTED',   'MY data 연결',      'MY 데이터 연결 완료',      'icon');
