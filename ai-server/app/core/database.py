@@ -10,6 +10,7 @@ engine = create_async_engine(
     pool_size=5,
     max_overflow=10,
     echo=settings.DEBUG,
+    connect_args={"charset": "utf8mb4"},
 )
 
 async_session_factory = async_sessionmaker(
@@ -26,6 +27,7 @@ sync_engine = create_engine(
     pool_size=5,
     max_overflow=10,
     echo=settings.DEBUG,
+    connect_args={"charset": "utf8mb4"},
 )
 sync_session_factory = sessionmaker(
     bind=sync_engine,

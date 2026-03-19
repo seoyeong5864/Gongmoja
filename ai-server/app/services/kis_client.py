@@ -43,8 +43,12 @@ def _parse_dt(value: Any) -> datetime | None:
 def _parse_int(value: Any) -> int | None:
     if value is None:
         return None
+    s = str(value).strip()
+    if not s or s in {"-", "--", "null", "none"}:
+        return None
+    s = s.replace(",", "")
     try:
-        return int(float(value))
+        return int(float(s))
     except (TypeError, ValueError):
         return None
 
@@ -52,8 +56,12 @@ def _parse_int(value: Any) -> int | None:
 def _parse_float(value: Any) -> float | None:
     if value is None:
         return None
+    s = str(value).strip()
+    if not s or s in {"-", "--", "null", "none"}:
+        return None
+    s = s.replace(",", "")
     try:
-        return float(value)
+        return float(s)
     except (TypeError, ValueError):
         return None
 
@@ -78,22 +86,27 @@ def get_access_token() -> str:
 
 
 def _map_item_to_ipo_row(item: dict[str, Any]) -> dict[str, Any]:
+    """
+    TR151(예탁원정보 공모주청약일정) output1 필드 → ipo/company ERD 매핑.
+    스펙: record_date, sht_cd, isin_name, fix_subscr_pri, face_value, subscr_dt,
+    pay_dt, refund_dt, list_dt, lead_mgr, pub_bf_cap, pub_af_cap, assign_stk_qty.
+    """
     def g(*keys: str, default=None):
         for k in keys:
-            if k in item and item[k] is not None:
-                return item[k]
+            if k not in item:
+                continue
+            v = item[k]
+            if v is None:
+                continue
+            if isinstance(v, str) and not v.strip():
+                continue
+            return v
         return default
 
-    stock_code = (
-        str(g("sht_cd", "ISIN_CD", "SHT_CD", "shtn_iscd", "iscd", "stock_code", "fid_cond_mrkt_div_code")).strip()
-        or None
-    )
+    stock_code = str(g("sht_cd", "ISIN_CD", "SHT_CD", "shtn_iscd", "iscd", "stock_code")).strip() or None
     if not stock_code or len(stock_code) < 4:
         stock_code = g("stck_issu_iscd") or stock_code
-    company_name = (
-        str(g("isin_name", "ISIN_NAME", "stck_issu_nm", "iskn", "kor_name", "company_name", "itms_nm")).strip()
-        or "(미상)"
-    )
+    company_name = str(g("isin_name", "ISIN_NAME", "stck_issu_nm", "kor_name", "company_name")).strip() or "(미상)"
     _sector = g("inds", "sector", "induty_nm", "INDY_CD")
     sector = (str(_sector).strip() if _sector is not None else "") or "기타"
 
@@ -106,22 +119,23 @@ def _map_item_to_ipo_row(item: dict[str, Any]) -> dict[str, Any]:
         if len(parts) >= 2:
             sub_end = _parse_dt(parts[1].strip())
     if sub_start is None:
-        sub_start = _parse_dt(g("PBOF_STRT_DT", "sub_sta_dt", "sbsc_psbl_sta_dt", "sub_start_dt"))
+        sub_start = _parse_dt(g("PBOF_STRT_DT", "sub_sta_dt", "sub_start_dt"))
     if sub_end is None:
-        sub_end = _parse_dt(g("PBOF_END_DT", "sub_end_dt", "sbsc_psbl_end_dt", "sub_end_dt"))
+        sub_end = _parse_dt(g("PBOF_END_DT", "sub_end_dt", "sub_end_dt"))
     listing_dt = _parse_dt(g("list_dt", "LIST_DT", "stck_issu_dt", "listing_dt", "PBOF_PRST_DT"))
     refund_dt = _parse_dt(g("refund_dt", "rfd_dt", "RFD_DT"))
     df_start = _parse_dt(g("df_sta_dt", "df_start_dt"))
     df_end = _parse_dt(g("df_end_dt", "df_end_dt"))
 
-    hope_min = _parse_int(g("hope_stck_prpr_min", "hope_price_min", "hope_price_min"))
-    hope_max = _parse_int(g("hope_stck_prpr_max", "hope_price_max", "hope_price_max"))
-    raw_pri = g("fix_subscr_pri", "PBOF_PRC", "fnl_stck_prpr", "stck_prpr", "final_price")
-    final_price = _parse_int(str(raw_pri).strip() if raw_pri is not None else None) or _parse_int(raw_pri)
-    total_shares = _parse_int(g("tot_issu_stck_cnt", "total_shares", "total_shares"))
+    final_price = _parse_int(g("fix_subscr_pri", "PBOF_PRC", "fnl_stck_prpr", "stck_prpr", "final_price"))
+    hope_min = _parse_int(g("hope_stck_prpr_min", "hope_price_min", "fix_subscr_pri", "PBOF_PRC"))
+    hope_max = _parse_int(g("hope_stck_prpr_max", "hope_price_max", "fix_subscr_pri", "PBOF_PRC"))
+    total_shares = _parse_int(g("assign_stk_qty", "tot_issu_stck_cnt", "total_shares"))
     total_amount = _parse_int(g("tot_issu_amt", "total_amount"))
-    min_sub_qty = _parse_int(g("min_sbsc_cnt", "min_sub_qty", "min_sub_qty"))
-    min_margin_amt = _parse_int(g("sbsc_limit_amt", "min_margin_amt", "min_margin_amt"))
+    if total_amount is None and final_price is not None and total_shares is not None:
+        total_amount = final_price * total_shares
+    min_sub_qty = _parse_int(g("min_sbsc_cnt", "min_sub_qty"))
+    min_margin_amt = _parse_int(g("sbsc_limit_amt", "min_margin_amt"))
 
     return {
         "stock_code": stock_code,
@@ -168,7 +182,7 @@ def fetch_pub_offer(token: str) -> list[dict[str, Any]]:
     }
     today = datetime.utcnow()
     start_dt = (today - timedelta(days=30)).strftime("%Y%m%d")
-    end_dt = (today + timedelta(days=60)).strftime("%Y%m%d")
+    end_dt = (today + timedelta(days=30)).strftime("%Y%m%d")
     params = {
         "SHT_CD": "",
         "CTS": "",
@@ -263,14 +277,24 @@ def fetch_pub_offer(token: str) -> list[dict[str, Any]]:
 
 
 def _compute_status(row: dict[str, Any]) -> IpoStatus:
+    """
+    status: 수요예측 전 → SCHEDULED, 수요예측~상장일 사이 → IN_PROGRESS,
+    상장일 이후 → COMPLETED, 상장철회 → CANCELED.
+    TR151에 수요예측일(df_start_dt/df_end_dt)이 없으면 청약 시작일(sub_start_dt) 전을 시작전으로 본다.
+    """
     now = datetime.utcnow()
-    sub_end = row.get("sub_end_dt")
-    listing_dt = row.get("listing_dt")
+    df_start = row.get("df_start_dt")
     sub_start = row.get("sub_start_dt")
-    if sub_start and now < sub_start:
+    sub_end = row.get("sub_end_dt")
+    refund_dt = row.get("refund_dt")
+    listing_dt = row.get("listing_dt")
+
+    if refund_dt and now.date() > refund_dt.date() and not listing_dt:
+        return IpoStatus.CANCELED
+    if df_start and now < df_start:
         return IpoStatus.SCHEDULED
-    if sub_end and now <= sub_end:
-        return IpoStatus.IN_PROGRESS
+    if not df_start and sub_start and now < sub_start:
+        return IpoStatus.SCHEDULED
     if listing_dt and now >= listing_dt:
         return IpoStatus.COMPLETED
     return IpoStatus.IN_PROGRESS
@@ -399,6 +423,8 @@ def collect_and_save_kis_ipo() -> dict[str, Any]:
     if not rows:
         return {"status": "ok", "message": "No pub-offer data", "company": 0, "ipo": 0}
 
+    max_dt = datetime.max
+    rows = sorted(rows, key=lambda r: (r.get("sub_start_dt") or max_dt, r.get("listing_dt") or max_dt))
     company_count, ipo_count = save_pub_offer_to_db(rows)
     logger.info("KIS collect done: company={}, ipo={}", company_count, ipo_count)
     return {
