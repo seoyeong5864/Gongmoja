@@ -6,7 +6,11 @@ import jakarta.persistence.EntityListeners;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -50,4 +54,15 @@ public class Member {
     private LocalDateTime updatedAt;
 
     private LocalDateTime deletedAt;
+
+    @OneToMany(mappedBy = "member")
+    @Builder.Default
+    private List<MemberBadge> memberBadges = new ArrayList<>();
+
+    public Optional<Badge> getActiveBadge() {
+        return memberBadges.stream()
+                .filter(MemberBadge::getIsActive)
+                .map(MemberBadge::getBadge)
+                .findFirst();
+    }
 }
