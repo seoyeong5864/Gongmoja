@@ -11,8 +11,11 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -107,6 +110,10 @@ public class Ipo {
     @Column(nullable = false)
     @Builder.Default
     private IpoStatus status = IpoStatus.SCHEDULED;
+
+    @OneToMany(mappedBy = "ipo", fetch = FetchType.LAZY)
+    @Builder.Default
+    private List<IpoBroker> ipoBrokers = new ArrayList<>();
 
     @CreatedDate
     @Column(nullable = false, updatable = false)
