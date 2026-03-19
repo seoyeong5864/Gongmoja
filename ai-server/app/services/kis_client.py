@@ -300,8 +300,10 @@ def save_pub_offer_to_db(rows: list[dict[str, Any]]) -> tuple[int, int]:
                     session.flush()
                     company_upserted += 1
                 else:
-                    company.company_name = row.get("company_name") or company.company_name
-                    company.sector = row.get("sector") or company.sector
+                    if row.get("company_name") is not None:
+                        company.company_name = row["company_name"]
+                    if row.get("sector") is not None:
+                        company.sector = row["sector"]
 
                 status = _compute_status(row)
                 ipo = (
@@ -340,24 +342,42 @@ def save_pub_offer_to_db(rows: list[dict[str, Any]]) -> tuple[int, int]:
                     session.add(ipo)
                     ipo_upserted += 1
                 else:
-                    ipo.df_start_dt = row.get("df_start_dt") or ipo.df_start_dt
-                    ipo.df_end_dt = row.get("df_end_dt") or ipo.df_end_dt
-                    ipo.sub_start_dt = row.get("sub_start_dt") or ipo.sub_start_dt
-                    ipo.sub_end_dt = row.get("sub_end_dt") or ipo.sub_end_dt
-                    ipo.refund_dt = row.get("refund_dt") or ipo.refund_dt
-                    ipo.listing_dt = row.get("listing_dt") or ipo.listing_dt
-                    ipo.hope_price_min = row.get("hope_price_min") or ipo.hope_price_min
-                    ipo.hope_price_max = row.get("hope_price_max") or ipo.hope_price_max
-                    ipo.final_price = row.get("final_price") or ipo.final_price
-                    ipo.total_shares = row.get("total_shares") or ipo.total_shares
-                    ipo.total_amount = row.get("total_amount") or ipo.total_amount
-                    ipo.min_sub_qty = row.get("min_sub_qty") or ipo.min_sub_qty
-                    ipo.min_margin_amt = row.get("min_margin_amt") or ipo.min_margin_amt
-                    ipo.inst_part_cnt = row.get("inst_part_cnt") or ipo.inst_part_cnt
-                    ipo.inst_comp_rate = row.get("inst_comp_rate") or ipo.inst_comp_rate
-                    ipo.pledge_rate = row.get("pledge_rate") or ipo.pledge_rate
-                    ipo.circulating_rate = row.get("circulating_rate") or ipo.circulating_rate
-                    ipo.old_share_ratio = row.get("old_share_ratio") or ipo.old_share_ratio
+                    if row.get("df_start_dt") is not None:
+                        ipo.df_start_dt = row["df_start_dt"]
+                    if row.get("df_end_dt") is not None:
+                        ipo.df_end_dt = row["df_end_dt"]
+                    if row.get("sub_start_dt") is not None:
+                        ipo.sub_start_dt = row["sub_start_dt"]
+                    if row.get("sub_end_dt") is not None:
+                        ipo.sub_end_dt = row["sub_end_dt"]
+                    if row.get("refund_dt") is not None:
+                        ipo.refund_dt = row["refund_dt"]
+                    if row.get("listing_dt") is not None:
+                        ipo.listing_dt = row["listing_dt"]
+                    if row.get("hope_price_min") is not None:
+                        ipo.hope_price_min = row["hope_price_min"]
+                    if row.get("hope_price_max") is not None:
+                        ipo.hope_price_max = row["hope_price_max"]
+                    if row.get("final_price") is not None:
+                        ipo.final_price = row["final_price"]
+                    if row.get("total_shares") is not None:
+                        ipo.total_shares = row["total_shares"]
+                    if row.get("total_amount") is not None:
+                        ipo.total_amount = row["total_amount"]
+                    if row.get("min_sub_qty") is not None:
+                        ipo.min_sub_qty = row["min_sub_qty"]
+                    if row.get("min_margin_amt") is not None:
+                        ipo.min_margin_amt = row["min_margin_amt"]
+                    if row.get("inst_part_cnt") is not None:
+                        ipo.inst_part_cnt = row["inst_part_cnt"]
+                    if row.get("inst_comp_rate") is not None:
+                        ipo.inst_comp_rate = row["inst_comp_rate"]
+                    if row.get("pledge_rate") is not None:
+                        ipo.pledge_rate = row["pledge_rate"]
+                    if row.get("circulating_rate") is not None:
+                        ipo.circulating_rate = row["circulating_rate"]
+                    if row.get("old_share_ratio") is not None:
+                        ipo.old_share_ratio = row["old_share_ratio"]
                     ipo.status = status
 
             session.commit()

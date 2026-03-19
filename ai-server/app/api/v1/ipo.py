@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -19,11 +19,19 @@ async def get_schedule(
     if status:
         stmt = stmt.where(Ipo.status == status)
     if year is not None:
-        stmt = stmt.where(Ipo.listing_dt >= f"{year}-01-01", Ipo.listing_dt < f"{year + 1}-01-01")
-    if month is not None and year is not None:
         stmt = stmt.where(
-            Ipo.listing_dt >= f"{year}-{month:02d}-01",
-            Ipo.listing_dt < f"{year}-{month + 1:02d}-01" if month < 12 else f"{year + 1}-01-01",
+            and_(
+                Ipo.listing_dt >= f"{year}-01-01",
+                Ipo.listing_dt < f"{year + 1}-01-01",
+            )
+        )
+    if month is not None and year is not None:
+        end_date = f"{year}-{month + 1:02d}-01" if month < 12 else f"{year + 1}-01-01"
+        stmt = stmt.where(
+            and_(
+                Ipo.listing_dt >= f"{year}-{month:02d}-01",
+                Ipo.listing_dt < end_date,
+            )
         )
     stmt = stmt.order_by(Ipo.sub_start_dt.desc())
     result = await db.execute(stmt)
