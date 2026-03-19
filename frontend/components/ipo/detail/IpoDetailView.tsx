@@ -1,0 +1,341 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { ChevronLeft, Check, Pencil } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { CompanyAnalysisTab } from '@/components/ipo/detail/CompanyAnalysisTab'
+import { InvestmentRiskTab } from '@/components/ipo/detail/InvestmentRiskTab'
+import { CommunityTab } from '@/components/ipo/detail/CommunityTab'
+
+const TOP_TABS = ['상세정보', '뉴스', '커뮤니티'] as const
+const DETAIL_TABS = ['공모정보', '기업분석', '투자위험'] as const
+
+type TopTab = (typeof TOP_TABS)[number]
+type DetailTab = (typeof DETAIL_TABS)[number]
+
+interface TimelineStep {
+  step: number
+  label: string
+  date: string
+  completed: boolean
+  active: boolean
+}
+
+interface BrokerCompetition {
+  name: string
+  initial: string
+  badgeColor: string
+  badgeTextColor: string
+  rate: string
+  allotment: string
+}
+
+const mockIpoDetail = {
+  stockName: '코스모로보틱스',
+  stockCode: '439960',
+  market: '코스닥',
+  status: '청약예정',
+  industry: '특수 목적용 기계 제조업',
+  timeline: [
+    { step: 1, label: '수요예측', date: '03.09', completed: true, active: false },
+    { step: 2, label: '공모청약', date: '03.18', completed: false, active: true },
+    { step: 3, label: '환불일', date: '03.20', completed: false, active: false },
+    { step: 4, label: '상장일', date: '미정', completed: false, active: false },
+  ] as TimelineStep[],
+  offeringPrice: 12000,
+  minSubscriptionAmount: 60000,
+  minShares: 10,
+  competitionRates: [
+    {
+      name: 'KB증권',
+      initial: 'K',
+      badgeColor: 'bg-yellow-400',
+      badgeTextColor: 'text-yellow-900',
+      rate: '125.4',
+      allotment: '450,000',
+    },
+    {
+      name: 'NH투자증권',
+      initial: 'N',
+      badgeColor: 'bg-slate-700',
+      badgeTextColor: 'text-white',
+      rate: '89.2',
+      allotment: '150,000',
+    },
+  ] as BrokerCompetition[],
+}
+
+interface IpoDetailViewProps {
+  stockId: string
+  isLoggedIn: boolean
+  defaultTab?: string
+}
+
+export function IpoDetailView({ stockId: _stockId, isLoggedIn, defaultTab }: IpoDetailViewProps) {
+  const router = useRouter()
+  const initialTab = (TOP_TABS as readonly string[]).includes(defaultTab ?? '')
+    ? (defaultTab as TopTab)
+    : '상세정보'
+  const [activeTopTab, setActiveTopTab] = useState<TopTab>(initialTab)
+  const [activeDetailTab, setActiveDetailTab] = useState<DetailTab>('공모정보')
+  const [showComposer, setShowComposer] = useState(false)
+
+  const detail = mockIpoDetail
+
+  return (
+    <div className="relative flex flex-1 flex-col overflow-hidden">
+      {/* 커스텀 헤더 */}
+      <header className="flex shrink-0 items-center bg-white px-4 py-3">
+        <button
+          onClick={() => router.back()}
+          className="flex size-8 items-center justify-center rounded-full hover:bg-gray-100"
+        >
+          <ChevronLeft className="size-5 text-slate-800" />
+        </button>
+        <h1 className="flex-1 text-center text-base font-semibold text-slate-900">
+          공모주 상세
+        </h1>
+        <div className="size-8" />
+      </header>
+
+      {/* 상단 탭 */}
+      <div className="flex shrink-0 border-b bg-white">
+        {TOP_TABS.map((tab) => (
+          <button
+            key={tab}
+            onClick={() => setActiveTopTab(tab)}
+            className={cn(
+              'flex-1 py-3 text-sm font-medium transition-colors',
+              activeTopTab === tab
+                ? 'border-b-2 border-blue-500 text-blue-500'
+                : 'text-gray-400',
+            )}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
+
+      {/* 스크롤 콘텐츠 */}
+      <main className="scrollbar-hide flex-1 overflow-y-auto">
+        {/* 회사 카드 — 모든 탭에서 공통 표시 */}
+        <div className="bg-gray-50 p-4">
+          <div className="rounded-2xl bg-white p-4 shadow-sm">
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex size-11 items-center justify-center rounded-xl bg-gray-200">
+                  <span className="text-sm font-bold text-gray-600">
+                    {detail.stockName.charAt(0)}
+                  </span>
+                </div>
+                <div>
+                  <p className="text-base font-bold text-slate-900">{detail.stockName}</p>
+                  <div className="mt-0.5 flex items-center gap-1.5">
+                    <span className="text-xs text-gray-500">{detail.stockCode}</span>
+                    <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-500">
+                      {detail.market}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-500">
+                {detail.status}
+              </span>
+            </div>
+
+            <div className="mt-3 flex items-center gap-2">
+              <span className="shrink-0 text-xs font-medium text-gray-400">업종</span>
+              <span className="text-xs font-semibold text-slate-800">{detail.industry}</span>
+            </div>
+
+            {/* 타임라인 — 상세정보 탭에서만 표시 */}
+            {activeTopTab === '상세정보' && (
+              <div className="relative mt-5">
+                <div className="absolute inset-x-0 top-4 flex h-0.5 px-4">
+                  {detail.timeline.slice(0, -1).map((item, i) => (
+                    <div
+                      key={i}
+                      className={cn(
+                        'flex-1',
+                        item.completed || item.active ? 'bg-blue-500' : 'bg-gray-200',
+                      )}
+                    />
+                  ))}
+                </div>
+                <div className="relative flex justify-between">
+                  {detail.timeline.map((item) => (
+                    <div key={item.step} className="flex flex-col items-center gap-2">
+                      <div
+                        className={cn(
+                          'z-10 flex size-8 items-center justify-center rounded-full border-2',
+                          item.completed || item.active
+                            ? 'border-blue-500 bg-blue-500 text-white'
+                            : 'border-gray-300 bg-white text-gray-400',
+                        )}
+                      >
+                        {item.completed ? (
+                          <Check className="size-3.5" strokeWidth={3} />
+                        ) : (
+                          <span className="text-xs font-semibold">{item.step}</span>
+                        )}
+                      </div>
+                      <div className="flex flex-col items-center gap-0.5">
+                        <span
+                          className={cn(
+                            'text-xs',
+                            item.completed || item.active
+                              ? 'font-medium text-blue-500'
+                              : 'text-gray-400',
+                          )}
+                        >
+                          {item.date}
+                        </span>
+                        <span
+                          className={cn(
+                            'text-xs',
+                            item.completed || item.active
+                              ? 'font-medium text-slate-700'
+                              : 'text-gray-400',
+                          )}
+                        >
+                          {item.label}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 상세정보 탭 콘텐츠 */}
+        {activeTopTab === '상세정보' && (
+          <div className="flex flex-col gap-3 p-4">
+            {/* 하위 탭 — pill 토글 */}
+            <div className="rounded-xl bg-gray-100 p-1">
+              <div className="flex">
+                {DETAIL_TABS.map((tab) => (
+                  <button
+                    key={tab}
+                    onClick={() => setActiveDetailTab(tab)}
+                    className={cn(
+                      'flex-1 rounded-lg py-2 text-sm font-medium transition-all',
+                      activeDetailTab === tab
+                        ? 'bg-blue-500 text-white shadow-sm'
+                        : 'text-gray-400',
+                    )}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {activeDetailTab === '공모정보' && (
+              <div className="flex flex-col gap-3">
+                <div className="rounded-2xl bg-white p-4 shadow-sm">
+                  <div className="mb-3 flex items-center gap-2">
+                    <div className="h-5 w-1 rounded-full bg-blue-500" />
+                    <h3 className="text-sm font-semibold text-slate-800">균등 배정 정보</h3>
+                  </div>
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-gray-500">확정 공모가</span>
+                      <span className="text-sm font-semibold text-slate-900">
+                        {detail.offeringPrice.toLocaleString()}원
+                      </span>
+                    </div>
+                    <div className="h-px bg-gray-100" />
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-gray-500">
+                        최소 청약금 ({detail.minShares}주)
+                      </span>
+                      <span className="text-sm font-semibold text-blue-500">
+                        {detail.minSubscriptionAmount.toLocaleString()}원
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-white p-4 shadow-sm">
+                  <div className="mb-3 flex items-center gap-2">
+                    <div className="h-5 w-1 rounded-full bg-blue-500" />
+                    <h3 className="text-sm font-semibold text-slate-800">주관사 경쟁률</h3>
+                  </div>
+                  <div className="flex flex-col gap-3">
+                    {detail.competitionRates.map((broker, i) => (
+                      <div key={broker.name}>
+                        {i > 0 && <div className="mb-3 h-px bg-gray-100" />}
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2.5">
+                            <div
+                              className={cn(
+                                'flex size-9 items-center justify-center rounded-full text-sm font-bold',
+                                broker.badgeColor,
+                                broker.badgeTextColor,
+                              )}
+                            >
+                              {broker.initial}
+                            </div>
+                            <span className="text-sm font-medium text-slate-800">{broker.name}</span>
+                          </div>
+                          <div className="flex flex-col items-end">
+                            <span className="text-sm font-bold text-slate-900">
+                              {broker.rate} : 1
+                            </span>
+                            <span className="text-xs text-gray-400">
+                              배정물량: {broker.allotment}주
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeDetailTab === '기업분석' && (
+              <CompanyAnalysisTab isLoggedIn={isLoggedIn} />
+            )}
+
+            {activeDetailTab === '투자위험' && (
+              <InvestmentRiskTab isLoggedIn={isLoggedIn} />
+            )}
+          </div>
+        )}
+
+        {/* 뉴스 탭 */}
+        {activeTopTab === '뉴스' && (
+          <div className="flex items-center justify-center py-16 text-sm text-gray-400">
+            준비 중입니다.
+          </div>
+        )}
+
+        {/* 커뮤니티 탭 */}
+        {activeTopTab === '커뮤니티' && (
+          <div className="pb-4">
+            <CommunityTab
+              isLoggedIn={isLoggedIn}
+              stockName={detail.stockName}
+              showComposer={showComposer}
+              onComposerChange={setShowComposer}
+            />
+          </div>
+        )}
+      </main>
+
+      {/* FAB — 커뮤니티 탭에서만 표시 */}
+      {activeTopTab === '커뮤니티' && (
+        <button
+          onClick={() => setShowComposer(true)}
+          className="absolute bottom-4 right-4 z-10 flex size-14 items-center justify-center rounded-full bg-blue-500 text-white shadow-lg transition-colors hover:bg-blue-600"
+        >
+          <Pencil className="size-5" />
+        </button>
+      )}
+    </div>
+  )
+}
