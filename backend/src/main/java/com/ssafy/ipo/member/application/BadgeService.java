@@ -1,5 +1,7 @@
 package com.ssafy.ipo.member.application;
 
+import com.ssafy.ipo.common.presentation.response.exception.GeneralException;
+import com.ssafy.ipo.common.presentation.response.status.ErrorStatus;
 import com.ssafy.ipo.member.domain.Badge;
 import com.ssafy.ipo.member.infrastructure.BadgeRepository;
 import com.ssafy.ipo.member.domain.MemberBadge;
@@ -40,5 +42,24 @@ public class BadgeService {
                         earnedMap.getOrDefault(badge.getBadgeId(), false)
                 ))
                 .toList();
+    }
+
+    @Transactional
+    public void toggleActiveBadge(Integer memberId, Integer badgeId) {
+        MemberBadge target = memberBadgeRepository
+                .findByMemberMemberIdAndBadgeBadgeId(memberId, badgeId)
+                .filter(MemberBadge::getIsEarned)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.BADGE_NOT_EARNED));
+
+        // 기존 active 뱃지 해제
+        memberBadgeRepository.findByMemberMemberIdAndIsActiveTrue(memberId)
+                .ifPresent(MemberBadge::deactivate);
+
+        // 같은 뱃지를 다시 누른 경우 → 해제만 (토글)
+        if (target.getIsActive()) {
+            return;
+        }
+
+        target.activate();
     }
 }

@@ -47,4 +47,12 @@ public class MemberBadge {
 
     // 뱃지 획득 일시
     private LocalDateTime earnedAt;
+
+    public void activate() {
+        this.isActive = true;
+    }
+
+    public void deactivate() {
+        this.isActive = false;
+    }
 }
