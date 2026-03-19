@@ -1,0 +1,390 @@
+"""한국투자증권 API 클라이언트. OAuth 토큰 발급, 공모주 일정 조회, DB 적재."""
+
+from datetime import datetime, timedelta
+from typing import Any
+
+import httpx
+from loguru import logger
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from tenacity import retry, stop_after_attempt, wait_exponential
+
+from app.core.config import settings
+from app.core.database import get_sync_session
+from app.models.db_models import Company, Ipo, IpoStatus
+
+CHUNK_SIZE = 100
+KIS_TOKEN_CACHE_KEY = "kis:token"
+KIS_TOKEN_CACHE_TTL = 82800
+
+# 공모주 일정 조회 tr_id. 예탁원정보(공모주청약일정) [국내주식-151]. .env KIS_TR_ID_PUB_OFFER로 덮어쓰기 가능.
+DEFAULT_TR_ID_PUB_OFFER = "HHKDB669108C0"
+
+
+def _parse_dt(value: Any) -> datetime | None:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value
+    s = str(value).strip()
+    if not s:
+        return None
+    for fmt in ("%Y%m%d", "%Y-%m-%d", "%Y-%m-%d %H:%M:%S", "%Y/%m/%d"):
+        try:
+            return datetime.strptime(s[:10].replace("-", "").replace("/", ""), "%Y%m%d")
+        except ValueError:
+            continue
+    try:
+        return datetime.strptime(s[:8], "%Y%m%d")
+    except (ValueError, IndexError):
+        return None
+
+
+def _parse_int(value: Any) -> int | None:
+    if value is None:
+        return None
+    try:
+        return int(float(value))
+    except (TypeError, ValueError):
+        return None
+
+
+def _parse_float(value: Any) -> float | None:
+    if value is None:
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10))
+def get_access_token() -> str:
+    url = f"{settings.KIS_BASE_URL.rstrip('/')}/oauth2/tokenP"
+    body = {
+        "grant_type": "client_credentials",
+        "appkey": settings.KIS_APP_KEY,
+        "appsecret": settings.KIS_APP_SECRET,
+    }
+    with httpx.Client(timeout=30.0) as client:
+        resp = client.post(url, json=body)
+        resp.raise_for_status()
+        data = resp.json()
+    token = data.get("access_token")
+    if not token:
+        raise ValueError("KIS token response missing access_token")
+    logger.info("KIS access token issued")
+    return token
+
+
+def _map_item_to_ipo_row(item: dict[str, Any]) -> dict[str, Any]:
+    def g(*keys: str, default=None):
+        for k in keys:
+            if k in item and item[k] is not None:
+                return item[k]
+        return default
+
+    stock_code = (
+        str(g("sht_cd", "ISIN_CD", "SHT_CD", "shtn_iscd", "iscd", "stock_code", "fid_cond_mrkt_div_code")).strip()
+        or None
+    )
+    if not stock_code or len(stock_code) < 4:
+        stock_code = g("stck_issu_iscd") or stock_code
+    company_name = (
+        str(g("isin_name", "ISIN_NAME", "stck_issu_nm", "iskn", "kor_name", "company_name", "itms_nm")).strip()
+        or "(미상)"
+    )
+    _sector = g("inds", "sector", "induty_nm", "INDY_CD")
+    sector = (str(_sector).strip() if _sector is not None else "") or "기타"
+
+    sub_start = sub_end = None
+    subscr_dt_raw = g("subscr_dt")
+    if subscr_dt_raw:
+        parts = str(subscr_dt_raw).strip().split(" ~ ")
+        if len(parts) >= 1:
+            sub_start = _parse_dt(parts[0].strip())
+        if len(parts) >= 2:
+            sub_end = _parse_dt(parts[1].strip())
+    if sub_start is None:
+        sub_start = _parse_dt(g("PBOF_STRT_DT", "sub_sta_dt", "sbsc_psbl_sta_dt", "sub_start_dt"))
+    if sub_end is None:
+        sub_end = _parse_dt(g("PBOF_END_DT", "sub_end_dt", "sbsc_psbl_end_dt", "sub_end_dt"))
+    listing_dt = _parse_dt(g("list_dt", "LIST_DT", "stck_issu_dt", "listing_dt", "PBOF_PRST_DT"))
+    refund_dt = _parse_dt(g("refund_dt", "rfd_dt", "RFD_DT"))
+    df_start = _parse_dt(g("df_sta_dt", "df_start_dt"))
+    df_end = _parse_dt(g("df_end_dt", "df_end_dt"))
+
+    hope_min = _parse_int(g("hope_stck_prpr_min", "hope_price_min", "hope_price_min"))
+    hope_max = _parse_int(g("hope_stck_prpr_max", "hope_price_max", "hope_price_max"))
+    raw_pri = g("fix_subscr_pri", "PBOF_PRC", "fnl_stck_prpr", "stck_prpr", "final_price")
+    final_price = _parse_int(str(raw_pri).strip() if raw_pri is not None else None) or _parse_int(raw_pri)
+    total_shares = _parse_int(g("tot_issu_stck_cnt", "total_shares", "total_shares"))
+    total_amount = _parse_int(g("tot_issu_amt", "total_amount"))
+    min_sub_qty = _parse_int(g("min_sbsc_cnt", "min_sub_qty", "min_sub_qty"))
+    min_margin_amt = _parse_int(g("sbsc_limit_amt", "min_margin_amt", "min_margin_amt"))
+
+    return {
+        "stock_code": stock_code,
+        "company_name": company_name,
+        "sector": sector,
+        "df_start_dt": df_start,
+        "df_end_dt": df_end,
+        "sub_start_dt": sub_start,
+        "sub_end_dt": sub_end,
+        "refund_dt": refund_dt,
+        "listing_dt": listing_dt,
+        "hope_price_min": hope_min,
+        "hope_price_max": hope_max,
+        "final_price": final_price,
+        "total_shares": total_shares,
+        "total_amount": total_amount,
+        "min_sub_qty": min_sub_qty,
+        "min_margin_amt": min_margin_amt,
+        "put_back_option": None,
+        "inst_part_cnt": _parse_int(g("inst_part_cnt")),
+        "inst_comp_rate": _parse_float(g("inst_comp_rate", "inst_comp_rt")),
+        "pledge_rate": _parse_float(g("pledge_rate", "pledge_rt")),
+        "circulating_rate": _parse_float(g("circulating_rate", "circulating_rt")),
+        "old_share_ratio": _parse_float(g("old_share_ratio", "old_share_rt")),
+    }
+
+
+def _get_tr_id_pub_offer() -> str:
+    tr_id = (settings.KIS_TR_ID_PUB_OFFER or "").strip() or DEFAULT_TR_ID_PUB_OFFER
+    return tr_id
+
+
+def fetch_pub_offer(token: str) -> list[dict[str, Any]]:
+    tr_id = _get_tr_id_pub_offer()
+    logger.info("KIS pub-offer tr_id: {}", tr_id)
+    url = f"{settings.KIS_BASE_URL.rstrip('/')}/uapi/domestic-stock/v1/ksdinfo/pub-offer"
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json; charset=utf-8",
+        "appkey": settings.KIS_APP_KEY,
+        "appsecret": settings.KIS_APP_SECRET,
+        "tr_id": tr_id,
+        "custtype": "P",
+    }
+    today = datetime.utcnow()
+    start_dt = (today - timedelta(days=30)).strftime("%Y%m%d")
+    end_dt = (today + timedelta(days=60)).strftime("%Y%m%d")
+    params = {
+        "SHT_CD": "",
+        "CTS": "",
+        "F_DT": start_dt,
+        "T_DT": end_dt,
+    }
+    with httpx.Client(timeout=30.0) as client:
+        resp = client.get(url, headers=headers, params=params)
+        resp.raise_for_status()
+        data = resp.json()
+
+    rt_cd = data.get("rt_cd")
+    if rt_cd != "0":
+        msg = data.get("msg1", data.get("msg_cd", "Unknown error"))
+        raise RuntimeError(f"KIS API error: {msg}")
+
+    def _describe(v: Any) -> str:
+        if v is None:
+            return "None"
+        if isinstance(v, list):
+            return f"list(len={len(v)})"
+        if isinstance(v, dict):
+            return f"dict(keys={list(v.keys())[:8]})"
+        return f"{type(v).__name__}({repr(v)[:80]})"
+
+    logger.info(
+        "KIS pub-offer response: rt_cd={} msg_cd={} msg1={} | output={} output1={} output2={} | all_keys={}",
+        data.get("rt_cd"),
+        data.get("msg_cd"),
+        (data.get("msg1") or "")[:60],
+        _describe(data.get("output")),
+        _describe(data.get("output1")),
+        _describe(data.get("output2")),
+        list(data.keys()),
+    )
+
+    raw_output = data.get("output") or data.get("output1") or data.get("output2")
+    if raw_output is None or (isinstance(raw_output, str) and not raw_output.strip()):
+        logger.info("KIS pub-offer: API returned no data (output null/empty)")
+        return []
+    output = raw_output
+    if isinstance(output, list) and len(output) == 0:
+        logger.info(
+            "KIS pub-offer: API 정상 응답, 조회 기간 내 공모주 0건 (기간: {} ~ {}).",
+            params.get("F_DT"),
+            params.get("T_DT"),
+        )
+        return []
+    if isinstance(output, dict):
+        if not output:
+            output = []
+        elif any(isinstance(v, list) for v in output.values()):
+            for v in output.values():
+                if isinstance(v, list):
+                    output = v
+                    break
+            else:
+                output = [output]
+        else:
+            output = [output]
+    if not isinstance(output, list):
+        logger.warning(
+            "KIS pub-offer: output1 type={}, repr={}",
+            type(raw_output).__name__,
+            repr(raw_output)[:300],
+        )
+        return []
+
+    if output and isinstance(output[0], list):
+        output = output[0]
+
+    if not output:
+        logger.info("KIS pub-offer: API returned 0 items (조회 기간 내 공모주 없음 가능)")
+        return []
+
+    first = output[0] if output and isinstance(output[0], dict) else {}
+    logger.info("KIS pub-offer: raw count={}, first_item_keys={}", len(output), list(first.keys()))
+
+    rows = []
+    for item in output:
+        if not isinstance(item, dict):
+            continue
+        mapped = _map_item_to_ipo_row(item)
+        code = mapped.get("stock_code")
+        if code:
+            rows.append(mapped)
+        else:
+            name = mapped.get("company_name", "(미상)")
+            logger.debug("KIS pub-offer: item skipped (no stock_code), company_name={}", name)
+    logger.info("KIS pub-offer fetched: {} items (mapped)", len(rows))
+    return rows
+
+
+def _compute_status(row: dict[str, Any]) -> IpoStatus:
+    now = datetime.utcnow()
+    sub_end = row.get("sub_end_dt")
+    listing_dt = row.get("listing_dt")
+    sub_start = row.get("sub_start_dt")
+    if sub_start and now < sub_start:
+        return IpoStatus.SCHEDULED
+    if sub_end and now <= sub_end:
+        return IpoStatus.IN_PROGRESS
+    if listing_dt and now >= listing_dt:
+        return IpoStatus.COMPLETED
+    return IpoStatus.IN_PROGRESS
+
+
+def save_pub_offer_to_db(rows: list[dict[str, Any]]) -> tuple[int, int]:
+    session = get_sync_session()
+    try:
+        company_upserted = 0
+        ipo_upserted = 0
+        for i in range(0, len(rows), CHUNK_SIZE):
+            chunk = rows[i : i + CHUNK_SIZE]
+            for row in chunk:
+                stock_code = row.get("stock_code")
+                if not stock_code:
+                    continue
+                company = session.execute(
+                    select(Company).where(Company.stock_code == stock_code)
+                ).scalar_one_or_none()
+                if not company:
+                    company = Company(
+                        company_name=row.get("company_name", ""),
+                        stock_code=stock_code,
+                        sector=row.get("sector", "기타"),
+                    )
+                    session.add(company)
+                    session.flush()
+                    company_upserted += 1
+                else:
+                    company.company_name = row.get("company_name") or company.company_name
+                    company.sector = row.get("sector") or company.sector
+
+                status = _compute_status(row)
+                ipo = (
+                    session.execute(
+                        select(Ipo).where(
+                            Ipo.company_id == company.company_id,
+                            Ipo.sub_start_dt == row.get("sub_start_dt"),
+                            Ipo.sub_end_dt == row.get("sub_end_dt"),
+                        )
+                    )
+                ).scalar_one_or_none()
+                if not ipo:
+                    ipo = Ipo(
+                        company_id=company.company_id,
+                        df_start_dt=row.get("df_start_dt"),
+                        df_end_dt=row.get("df_end_dt"),
+                        sub_start_dt=row.get("sub_start_dt"),
+                        sub_end_dt=row.get("sub_end_dt"),
+                        refund_dt=row.get("refund_dt"),
+                        listing_dt=row.get("listing_dt"),
+                        hope_price_min=row.get("hope_price_min"),
+                        hope_price_max=row.get("hope_price_max"),
+                        final_price=row.get("final_price"),
+                        total_shares=row.get("total_shares"),
+                        total_amount=row.get("total_amount"),
+                        min_sub_qty=row.get("min_sub_qty"),
+                        min_margin_amt=row.get("min_margin_amt"),
+                        put_back_option=row.get("put_back_option"),
+                        inst_part_cnt=row.get("inst_part_cnt"),
+                        inst_comp_rate=row.get("inst_comp_rate"),
+                        pledge_rate=row.get("pledge_rate"),
+                        circulating_rate=row.get("circulating_rate"),
+                        old_share_ratio=row.get("old_share_ratio"),
+                        status=status,
+                    )
+                    session.add(ipo)
+                    ipo_upserted += 1
+                else:
+                    ipo.df_start_dt = row.get("df_start_dt") or ipo.df_start_dt
+                    ipo.df_end_dt = row.get("df_end_dt") or ipo.df_end_dt
+                    ipo.sub_start_dt = row.get("sub_start_dt") or ipo.sub_start_dt
+                    ipo.sub_end_dt = row.get("sub_end_dt") or ipo.sub_end_dt
+                    ipo.refund_dt = row.get("refund_dt") or ipo.refund_dt
+                    ipo.listing_dt = row.get("listing_dt") or ipo.listing_dt
+                    ipo.hope_price_min = row.get("hope_price_min") or ipo.hope_price_min
+                    ipo.hope_price_max = row.get("hope_price_max") or ipo.hope_price_max
+                    ipo.final_price = row.get("final_price") or ipo.final_price
+                    ipo.total_shares = row.get("total_shares") or ipo.total_shares
+                    ipo.total_amount = row.get("total_amount") or ipo.total_amount
+                    ipo.min_sub_qty = row.get("min_sub_qty") or ipo.min_sub_qty
+                    ipo.min_margin_amt = row.get("min_margin_amt") or ipo.min_margin_amt
+                    ipo.inst_part_cnt = row.get("inst_part_cnt") or ipo.inst_part_cnt
+                    ipo.inst_comp_rate = row.get("inst_comp_rate") or ipo.inst_comp_rate
+                    ipo.pledge_rate = row.get("pledge_rate") or ipo.pledge_rate
+                    ipo.circulating_rate = row.get("circulating_rate") or ipo.circulating_rate
+                    ipo.old_share_ratio = row.get("old_share_ratio") or ipo.old_share_ratio
+                    ipo.status = status
+
+            session.commit()
+        return company_upserted, ipo_upserted
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
+
+def collect_and_save_kis_ipo() -> dict[str, Any]:
+    if not settings.KIS_APP_KEY or not settings.KIS_APP_SECRET:
+        logger.warning("KIS_APP_KEY or KIS_APP_SECRET not set, skip collect")
+        return {"status": "skipped", "message": "KIS credentials not configured"}
+
+    token = get_access_token()
+    rows = fetch_pub_offer(token)
+    if not rows:
+        return {"status": "ok", "message": "No pub-offer data", "company": 0, "ipo": 0}
+
+    company_count, ipo_count = save_pub_offer_to_db(rows)
+    logger.info("KIS collect done: company={}, ipo={}", company_count, ipo_count)
+    return {
+        "status": "ok",
+        "message": "KIS pub-offer collected",
+        "company": company_count,
+        "ipo": ipo_count,
+        "fetched": len(rows),
+    }
