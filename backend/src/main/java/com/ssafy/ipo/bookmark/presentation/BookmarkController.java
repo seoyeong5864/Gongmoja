@@ -18,19 +18,16 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class BookmarkController {
 
-    private final BookmarkService bookmarkService;
+        private final BookmarkService bookmarkService;
 
-    @Operation(
-            summary = "공모주 북마크 토글",
-            description = "공모주를 북마크합니다. 이미 북마크된 상태면 해제하고, 아니면 등록합니다."
-    )
-    @PostMapping("/{ipoId}")
-    public ApiResponse<BookmarkToggleResponse> toggleBookmark(
-            @MemberId Integer memberId,
-            @PathVariable Integer ipoId) {
-        boolean bookmarked = bookmarkService.toggleBookmark(memberId, ipoId);
-        return ApiResponse.onSuccess(BookmarkToggleResponse.builder()
-                .bookmarked(bookmarked)
-                .build());
-    }
+        @Operation(summary = "공모주 북마크 토글", description = "공모주를 북마크합니다. 이미 북마크된 상태면 해제하고, 아니면 등록합니다.")
+        @PostMapping("/{ipoId}")
+        public ApiResponse<BookmarkToggleResponse> toggleBookmark(
+                        @MemberId Integer memberId,
+                        @PathVariable Integer ipoId) {
+                boolean bookmarked = bookmarkService.toggleBookmark(memberId, ipoId);
+                return ApiResponse.onSuccess(BookmarkToggleResponse.builder()
+                                .isBookmarked(bookmarked)
+                                .build());
+        }
 }

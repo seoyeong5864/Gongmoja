@@ -6,5 +6,5 @@ import lombok.Getter;
 @Getter
 @Builder
 public class BookmarkToggleResponse {
-    private boolean bookmarked;
+    private boolean isBookmarked;
 }

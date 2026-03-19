@@ -21,13 +21,15 @@ public class MemberIdArgumentResolver implements HandlerMethodArgumentResolver {
 
     @Override
     public boolean supportsParameter(MethodParameter parameter) {
-        return parameter.hasParameterAnnotation(MemberId.class)
+        return (parameter.hasParameterAnnotation(MemberId.class)
+                || parameter.hasParameterAnnotation(OptionalMemberId.class))
                 && parameter.getParameterType().equals(Integer.class);
     }
 
     @Override
     public Object resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer,
                                   NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
+        boolean required = parameter.hasParameterAnnotation(MemberId.class);
         HttpServletRequest request = (HttpServletRequest) webRequest.getNativeRequest();
 
         Cookie[] cookies = request.getCookies();
@@ -42,6 +44,9 @@ public class MemberIdArgumentResolver implements HandlerMethodArgumentResolver {
             }
         }
 
-        throw new GeneralException(ErrorStatus.UNAUTHORIZED);
+        if (required) {
+            throw new GeneralException(ErrorStatus.UNAUTHORIZED);
+        }
+        return null;
     }
 }

@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Getter
@@ -27,6 +28,7 @@ public class IpoScheduleResponse {
     private String status;
     private String scheduleType;
     private String dDay;
+    private boolean isBookmarked;
     private List<BrokerInfo> brokers;
 
     @Getter
@@ -38,8 +40,9 @@ public class IpoScheduleResponse {
     }
 
     public static List<IpoScheduleResponse> listOf(Ipo ipo, LocalDate today, LocalDateTime startOfWeek,
-            LocalDateTime endOfWeek) {
+            LocalDateTime endOfWeek, Set<Integer> bookmarkedIpoIds) {
         List<IpoScheduleResponse> responses = new ArrayList<>();
+        boolean bookmarked = bookmarkedIpoIds.contains(ipo.getIpoId());
 
         // 1. 청약
         if (isWithinWeek(ipo.getSubStartDt(), startOfWeek, endOfWeek)
@@ -48,7 +51,7 @@ public class IpoScheduleResponse {
                     ipo.getSubStartDt() != null ? ipo.getSubStartDt().toLocalDate() : null,
                     ipo.getSubEndDt() != null ? ipo.getSubEndDt().toLocalDate() : null,
                     today);
-            responses.add(createResponse(ipo, "청약", dDayStr, ipo.getSubEndDt()));
+            responses.add(createResponse(ipo, "청약", dDayStr, ipo.getSubEndDt(), bookmarked));
         }
 
         // 2. 환불
@@ -56,7 +59,7 @@ public class IpoScheduleResponse {
             String dDayStr = calculateSingleDday(
                     ipo.getRefundDt() != null ? ipo.getRefundDt().toLocalDate() : null,
                     today);
-            responses.add(createResponse(ipo, "환불", dDayStr, ipo.getRefundDt()));
+            responses.add(createResponse(ipo, "환불", dDayStr, ipo.getRefundDt(), bookmarked));
         }
 
         // 3. 상장
@@ -64,13 +67,13 @@ public class IpoScheduleResponse {
             String dDayStr = calculateSingleDday(
                     ipo.getListingDt() != null ? ipo.getListingDt().toLocalDate() : null,
                     today);
-            responses.add(createResponse(ipo, "상장", dDayStr, ipo.getListingDt()));
+            responses.add(createResponse(ipo, "상장", dDayStr, ipo.getListingDt(), bookmarked));
         }
 
         return responses;
     }
 
-    private static IpoScheduleResponse createResponse(Ipo ipo, String scheduleType, String dDay, LocalDateTime targetDate) {
+    private static IpoScheduleResponse createResponse(Ipo ipo, String scheduleType, String dDay, LocalDateTime targetDate, boolean isBookmarked) {
         List<BrokerInfo> brokerInfos = ipo.getIpoBrokers().stream()
                 .map(ib -> {
                     String rateType = null;
@@ -104,6 +107,7 @@ public class IpoScheduleResponse {
                 .status(ipo.getStatus().name())
                 .scheduleType(scheduleType)
                 .dDay(dDay)
+                .isBookmarked(isBookmarked)
                 .brokers(brokerInfos)
                 .build();
     }
