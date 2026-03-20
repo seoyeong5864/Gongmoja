@@ -16,7 +16,10 @@ public enum ErrorStatus {
     KAKAO_AUTH_FAILED(HttpStatus.BAD_REQUEST, "AUTH4001", "카카오 인증에 실패했습니다."),
     MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER404", "존재하지 않는 회원입니다."),
 
-    BADGE_NOT_EARNED(HttpStatus.BAD_REQUEST, "BADGE4001", "획득하지 않은 뱃지입니다.")
+    BADGE_NOT_EARNED(HttpStatus.BAD_REQUEST, "BADGE4001", "획득하지 않은 뱃지입니다."),
+
+    NICKNAME_DUPLICATED(HttpStatus.CONFLICT, "MEMBER4091", "이미 사용 중인 닉네임입니다."),
+    NICKNAME_INVALID(HttpStatus.BAD_REQUEST, "MEMBER4001", "닉네임은 1자 이상 15자 이하여야 합니다.")
     ;
     private final HttpStatus httpStatus;
     private final String code;

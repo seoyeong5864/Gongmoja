@@ -1,5 +1,7 @@
 package com.ssafy.ipo.member.application;
 
+import com.ssafy.ipo.common.presentation.response.exception.GeneralException;
+import com.ssafy.ipo.common.presentation.response.status.ErrorStatus;
 import com.ssafy.ipo.member.domain.Member;
 import com.ssafy.ipo.member.domain.MemberRepository;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +30,22 @@ public class MemberService {
                     );
                     return new MemberResult(member, true);
                 });
+    }
+
+    @Transactional
+    public void changeNickname(Integer memberId, String nickname) {
+        if (nickname == null || nickname.isBlank() || nickname.length() > 15) {
+            throw new GeneralException(ErrorStatus.NICKNAME_INVALID);
+        }
+
+        if (memberRepository.existsByNickname(nickname)) {
+            throw new GeneralException(ErrorStatus.NICKNAME_DUPLICATED);
+        }
+
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+
+        member.changeNickname(nickname);
     }
 
     public record MemberResult(Member member, boolean isNew) {
