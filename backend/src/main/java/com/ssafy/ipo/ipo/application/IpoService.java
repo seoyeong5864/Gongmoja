@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -39,6 +40,7 @@ public class IpoService {
 
         return ipoRepository.findIposScheduledBetween(startOfWeek, endOfWeek).stream()
                 .flatMap(ipo -> IpoScheduleResponse.listOf(ipo, today, startOfWeek, endOfWeek, bookmarkedIpoIds).stream())
+                .sorted(Comparator.comparing(IpoScheduleResponse::isBookmarked).reversed())
                 .collect(Collectors.toList());
     }
 }
