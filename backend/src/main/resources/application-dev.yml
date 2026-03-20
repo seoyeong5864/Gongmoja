@@ -22,7 +22,7 @@ spring:
             client-id: ${KAKAO_CLIENT_ID}
             client-secret: ${KAKAO_CLIENT_SECRET}
             authorization-grant-type: authorization_code
-            redirect-uri: https://api.redblackblossom.site/login/oauth2/code/kakao
+            redirect-uri: https://www.redblackblossom.site/login/oauth2/code/kakao
             client-authentication-method: client_secret_post
             scope:
               - profile_nickname
@@ -35,5 +35,5 @@ spring:
             user-name-attribute: id
 
 app:
-  frontend-url: https://local.redblackblossom.site:3000
+  frontend-url: https://local.redblackblossom.site:3000/home
   cookie-domain: .redblackblossom.site
