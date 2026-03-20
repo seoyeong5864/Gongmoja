@@ -59,6 +59,10 @@ public class Member {
     @Builder.Default
     private List<MemberBadge> memberBadges = new ArrayList<>();
 
+    public void changeNickname(String nickname) {
+        this.nickname = nickname;
+    }
+
     public Optional<Badge> getActiveBadge() {
         return memberBadges.stream()
                 .filter(MemberBadge::getIsActive)
