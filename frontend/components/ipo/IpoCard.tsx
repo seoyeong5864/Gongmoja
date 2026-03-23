@@ -1,132 +1,166 @@
 import Link from 'next/link'
 import { Star } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { formatDateDisplay, formatDday, formatScheduleType } from '@/lib/utils/format'
-import type { IpoSchedule, ScheduleType } from '@/types/ipo'
+import { BrokerBadges } from '@/components/ipo/BrokerBadges'
+import { SubscriptionButton } from '@/components/ipo/SubscriptionButton'
+import {
+  formatDateDisplay,
+  formatDday,
+  formatScheduleType,
+  deriveScheduleType,
+  calcDday,
+} from '@/lib/utils/format'
+import type { IpoItem, ScheduleType } from '@/types/ipo'
 
 interface Props {
-  schedule: IpoSchedule
+  item: IpoItem
+  today?: string
   isFavorite: boolean
-  onToggleFavorite: (stockId: number) => void
+  onToggleFavorite: (ipoId: number) => void
 }
 
-export function IpoCard({ schedule, isFavorite, onToggleFavorite }: Props) {
-  const {
-    stockId,
-    stockName,
-    scheduleType,
-    dday,
-    brokers,
-    competitionRate,
-    listingDate,
-    offeringPrice,
-    refundDate,
-    allotmentResult,
-    expectedOfferingPrice,
-    isExpectedPrice,
-    minSubscriptionAmount,
-  } = schedule
-
+export function IpoCard({ item, today, isFavorite, onToggleFavorite }: Props) {
+  const scheduleType = deriveScheduleType(item)
+  const dday = calcDday(item.currentDate, today)
   const isToday = dday === 0
-  const dateValue =
-    scheduleType === 'LISTING' && listingDate
-      ? formatDateDisplay(listingDate, dday)
-      : scheduleType === 'REFUND' && refundDate
-        ? formatDateDisplay(refundDate, dday)
-        : null
 
-  const competitionSummary =
-    competitionRate && competitionRate.length > 0
-      ? competitionRate
-          .slice(0, 2)
-          .map((c) => `${c.brokerName}(${c.rate}:1)`)
-          .join(', ') + (competitionRate.length > 2 ? ` 외 ${competitionRate.length - 2}건` : '')
-      : null
+  const starButton = (
+    <button
+      onClick={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        onToggleFavorite(item.ipoId)
+      }}
+    >
+      <Star
+        className={cn(
+          'size-4 transition-colors',
+          isFavorite ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'
+        )}
+      />
+    </button>
+  )
+
+  if (scheduleType === 'SUBSCRIPTION') {
+    return (
+      <Link href={`/ipo/${item.ipoId}`}>
+        <div
+          className={cn(
+            'rounded-2xl bg-white p-5 shadow-sm',
+            isToday && 'border-2 border-orange-400'
+          )}
+        >
+          {/* 헤더 행 */}
+          <div className="mb-4 flex items-center justify-between">
+            <ScheduleBadge type={scheduleType} dday={dday} />
+            <div className="flex items-center gap-2">
+              <BrokerBadges brokers={item.brokers} />
+              {starButton}
+            </div>
+          </div>
+
+          {/* 회사명 */}
+          <h3 className="mb-4 text-2xl font-bold">{item.companyName}</h3>
+
+          {/* 필드 박스 */}
+          <div className={cn('mb-3 rounded-xl p-4', isToday ? 'bg-orange-50' : 'bg-gray-50')}>
+            <div className="flex flex-col gap-2">
+              {item.finalPrice !== null ? (
+                <FieldRow
+                  label="확정공모가"
+                  value={`${item.finalPrice.toLocaleString('ko-KR')}원`}
+                />
+              ) : (
+                <FieldRow
+                  label="희망공모가"
+                  value={`${item.hopePriceMin.toLocaleString('ko-KR')} ~ ${item.hopePriceMax.toLocaleString('ko-KR')}원`}
+                />
+              )}
+              <FieldRow
+                label={
+                  item.finalPrice !== null
+                    ? `최소 청약금${item.minSubQty ? ` (${item.minSubQty}주)` : ''}`
+                    : '예상 최소 청약금'
+                }
+                value={`약 ${item.minMarginAmt.toLocaleString('ko-KR')}원`}
+                labelClassName={isToday ? 'text-orange-400' : undefined}
+                valueClassName={isToday ? 'text-orange-500 font-bold text-lg' : 'font-medium'}
+              />
+            </div>
+          </div>
+
+          {/* 증권사별 경쟁률 */}
+          {item.brokers.length > 0 && (
+            <div className="mb-3 rounded-xl bg-gray-50 p-4">
+              <p className="mb-2 text-xs text-gray-400">증권사별 경쟁률</p>
+              <div className="flex items-center justify-center gap-4">
+                {item.brokers.map((broker, idx) => (
+                  <div key={broker.brokerName} className="flex items-center gap-4">
+                    <span className="text-sm font-bold">
+                      {broker.brokerName.slice(0, 2)} {Math.round(broker.rate)}:1
+                    </span>
+                    {idx < item.brokers.length - 1 && <span className="text-gray-300">/</span>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 청약하기 버튼 (D-Day만) */}
+          {isToday && <SubscriptionButton />}
+        </div>
+      </Link>
+    )
+  }
+
+  // LISTING / REFUND
+  const dateDisplay =
+    scheduleType === 'LISTING'
+      ? formatDateDisplay(item.listingDate, dday)
+      : formatDateDisplay(item.refundDate, dday)
 
   return (
-    <Link href={`/ipo/${stockId}`}>
+    <Link href={`/ipo/${item.ipoId}`}>
       <div className="rounded-2xl bg-white p-4 shadow-sm">
         {/* 헤더 행 */}
         <div className="mb-3 flex items-center justify-between">
           <ScheduleBadge type={scheduleType} dday={dday} />
           <div className="flex items-center gap-2">
-            <BrokerInitials brokers={brokers} />
-            <button
-              onClick={(e) => {
-                e.preventDefault()
-                e.stopPropagation()
-                onToggleFavorite(stockId)
-              }}
-            >
-              <Star
-                className={cn(
-                  'size-4 transition-colors',
-                  isFavorite ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300',
-                )}
-              />
-            </button>
+            <BrokerBadges brokers={item.brokers.slice(0, 3)} />
+            {starButton}
           </div>
         </div>
 
         {/* 회사명 */}
-        <h3 className="mb-3 text-lg font-bold">{stockName}</h3>
+        <h3 className="mb-3 text-lg font-bold">{item.companyName}</h3>
 
         {/* 타입별 필드 */}
         <div className="flex flex-col gap-2">
           {scheduleType === 'LISTING' && (
             <>
-              {dateValue && (
+              {dateDisplay && (
                 <FieldRow
                   label="상장일"
-                  value={dateValue}
+                  value={dateDisplay}
                   valueClassName={isToday ? 'font-medium text-blue-500' : ''}
                 />
               )}
-              {offeringPrice && <FieldRow label="확정공모가" value={offeringPrice} />}
-            </>
-          )}
-
-          {scheduleType === 'REFUND' && (
-            <>
-              {dateValue && (
+              {item.finalPrice !== null && (
                 <FieldRow
-                  label="환불일"
-                  value={dateValue}
-                  valueClassName={isToday ? 'font-medium text-blue-500' : ''}
-                />
-              )}
-              {allotmentResult && (
-                <FieldRow
-                  label="배정결과"
-                  value={allotmentResult}
-                  valueClassName="font-medium text-blue-500"
+                  label="확정공모가"
+                  value={`${item.finalPrice.toLocaleString('ko-KR')}원`}
                 />
               )}
             </>
           )}
 
-          {scheduleType === 'SUBSCRIPTION' && (
-            <>
-              {expectedOfferingPrice && (
-                <FieldRow label="희망공모가" value={expectedOfferingPrice} />
-              )}
-              {minSubscriptionAmount !== undefined && (
-                <FieldRow
-                  label={isExpectedPrice ? '예상 최소 청약금' : '최소 청약금'}
-                  value={`약 ${minSubscriptionAmount.toLocaleString('ko-KR')}원`}
-                  valueClassName="font-medium"
-                />
-              )}
-            </>
+          {scheduleType === 'REFUND' && dateDisplay && (
+            <FieldRow
+              label="환불일"
+              value={dateDisplay}
+              valueClassName={isToday ? 'font-medium text-blue-500' : ''}
+            />
           )}
-        </div>
-
-        {/* 구분선 + 기관별 + 상세보기 */}
-        <div className="mt-3 flex items-center justify-between border-t pt-3">
-          <span className="text-xs text-gray-400">
-            {competitionSummary ? `기관별: ${competitionSummary}` : ''}
-          </span>
-          <span className="text-xs font-medium text-blue-500">상세보기 &gt;</span>
         </div>
       </div>
     </Link>
@@ -134,7 +168,8 @@ export function IpoCard({ schedule, isFavorite, onToggleFavorite }: Props) {
 }
 
 function ScheduleBadge({ type, dday }: { type: ScheduleType; dday: number }) {
-  const label = `${formatScheduleType(type)} ${formatDday(dday)}`
+  const label =
+    dday < 0 ? formatScheduleType(type) : `${formatScheduleType(type)} ${formatDday(dday)}`
   const isToday = dday === 0
 
   const colorMap: Record<ScheduleType, { today: string; other: string }> = {
@@ -147,7 +182,7 @@ function ScheduleBadge({ type, dday }: { type: ScheduleType; dday: number }) {
     <span
       className={cn(
         'rounded-full px-3 py-1 text-xs font-medium',
-        isToday ? colorMap[type].today : colorMap[type].other,
+        isToday ? colorMap[type].today : colorMap[type].other
       )}
     >
       {label}
@@ -155,30 +190,20 @@ function ScheduleBadge({ type, dday }: { type: ScheduleType; dday: number }) {
   )
 }
 
-function BrokerInitials({ brokers }: { brokers: string[] }) {
-  return (
-    <div className="flex gap-1">
-      {brokers.slice(0, 3).map((broker) => (
-        <span key={broker} className="text-xs text-gray-400">
-          {broker}
-        </span>
-      ))}
-    </div>
-  )
-}
-
 function FieldRow({
   label,
   value,
+  labelClassName,
   valueClassName,
 }: {
   label: string
   value: string
+  labelClassName?: string
   valueClassName?: string
 }) {
   return (
     <div className="flex items-center justify-between text-sm">
-      <span className="text-gray-400">{label}</span>
+      <span className={cn('text-gray-400', labelClassName)}>{label}</span>
       <span className={cn('text-gray-800', valueClassName)}>{value}</span>
     </div>
   )
