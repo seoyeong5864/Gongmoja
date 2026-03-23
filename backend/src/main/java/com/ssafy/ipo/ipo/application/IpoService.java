@@ -13,6 +13,7 @@ import com.ssafy.ipo.ipo.presentation.dto.response.IpoAnalysisResponse;
 import com.ssafy.ipo.ipo.presentation.dto.response.IpoDetailHeaderResponse;
 import com.ssafy.ipo.ipo.presentation.dto.response.IpoOverviewResponse;
 import com.ssafy.ipo.ipo.presentation.dto.response.IpoScheduleResponse;
+import java.time.YearMonth;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -82,5 +83,25 @@ public class IpoService {
         Collections.reverse(finances);
 
         return IpoAnalysisResponse.of(analysis, finances);
+    }
+
+    public IpoScheduleResponse getMonthlyIpos(Integer memberId,Integer year,Integer month) {
+        LocalDate now = LocalDate.now(ZoneId.of("Asia/Seoul"));
+
+        // 둘 다 없으면 이번 달, 하나만 있으면 현재 기준으로 보완
+        int targetYear = year != null ? year : now.getYear();
+        int targetMonth = month != null ? month : now.getMonthValue();
+
+        YearMonth yearMonth = YearMonth.of(targetYear, targetMonth);
+
+        LocalDateTime startOfMonth = yearMonth.atDay(1).atStartOfDay();
+        LocalDateTime endOfMonth = yearMonth.atEndOfMonth().atTime(LocalTime.MAX);
+
+        Set<Integer> bookmarkedIpoIds = memberId != null
+                ? userIpoRepository.findIpoIdsByMemberId(memberId)
+                : Collections.emptySet();
+
+        List<Ipo> ipos = ipoRepository.findIposScheduledBetween(startOfMonth, endOfMonth);
+        return IpoScheduleResponse.of(ipos, LocalDateTime.now(ZoneId.of("Asia/Seoul")), bookmarkedIpoIds);
     }
 }

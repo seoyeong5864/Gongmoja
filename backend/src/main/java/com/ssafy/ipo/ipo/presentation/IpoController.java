@@ -9,10 +9,14 @@ import com.ssafy.ipo.ipo.presentation.dto.response.IpoOverviewResponse;
 import com.ssafy.ipo.ipo.presentation.dto.response.IpoScheduleResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.YearMonth;
+import java.util.Date;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "IPO", description = "공모주 API")
@@ -55,5 +59,15 @@ public class IpoController {
     public ApiResponse<IpoAnalysisResponse> getIpoAnalysis(
             @PathVariable Integer ipoId) {
         return ApiResponse.onSuccess(ipoService.getIpoAnalysis(ipoId));
+    }
+
+    @Operation(summary = "월별 공모주 일정 조회", description = "이번 달 기간에 해당하는 공모주 일정을 반환합니다. "
+            + "증권사별 경쟁률은 실시간 경쟁률 우선, 없을 경우 예상 경쟁률로 반환됩니다.")
+    @GetMapping("/schedule/monthly")
+    public ApiResponse<IpoScheduleResponse> getThisMonthlyIpoSchedules(
+            @OptionalMemberId Integer memberId,
+            @RequestParam(required = false) Integer year,
+            @RequestParam(required = false) Integer month) {
+        return ApiResponse.onSuccess(ipoService.getMonthlyIpos(memberId,year,month));
     }
 }
