@@ -1,4 +1,4 @@
-import type { ScheduleType } from '@/types/ipo'
+import type { IpoItem, ScheduleType } from '@/types/ipo'
 
 export function formatDday(dday: number): string {
   if (dday === 0) return 'D-DAY'
@@ -18,7 +18,7 @@ export function formatAmount(amount: number): string {
   return amount.toLocaleString('ko-KR') + '원'
 }
 
-// YYYY-MM-DD → "MM.DD (요일)" 또는 dday===0이면 "오늘 (MM.DD)"
+// YYYY-MM-DD or ISO datetime → "MM.DD (요일)" 또는 dday===0이면 "오늘 (MM.DD)"
 export function formatDateDisplay(dateStr: string, dday: number): string {
   const date = new Date(dateStr)
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -28,4 +28,22 @@ export function formatDateDisplay(dateStr: string, dday: number): string {
 
   if (dday === 0) return `오늘 (${month}.${day})`
   return `${month}.${day} (${dayOfWeek})`
+}
+
+// currentDate 기준으로 scheduleType 파생
+export function deriveScheduleType(item: IpoItem): ScheduleType {
+  const cur = item.currentDate.slice(0, 10)
+  if (cur === item.listingDate.slice(0, 10)) return 'LISTING'
+  if (cur === item.refundDate.slice(0, 10)) return 'REFUND'
+  return 'SUBSCRIPTION'
+}
+
+// 기준일 대비 D-day 계산 (양수 = 미래, 0 = 오늘, 음수 = 과거)
+// refDateStr 미지정 시 클라이언트 로컬 날짜 사용 (fallback)
+export function calcDday(dateStr: string, refDateStr?: string): number {
+  const today = refDateStr ? new Date(refDateStr) : new Date()
+  today.setHours(0, 0, 0, 0)
+  const target = new Date(dateStr)
+  target.setHours(0, 0, 0, 0)
+  return Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
 }
