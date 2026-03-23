@@ -55,6 +55,8 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
       - ../backend/src/main/resources/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../backend/src/main/resources/sql/seed_broker.sql:/docker-entrypoint-initdb.d/02-seed_broker.sql:ro
+      - ./seed_ipo_2026_q1.sql:/docker-entrypoint-initdb.d/03-seed_ipo.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 5s

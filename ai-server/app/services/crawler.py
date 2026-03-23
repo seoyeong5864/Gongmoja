@@ -593,6 +593,15 @@ def crawl_38com(
     from dateutil.relativedelta import relativedelta  # type: ignore
 
     today = date.today()
+    
+    # 입력이 문자열일 경우 date 객체로 변환
+    if isinstance(listing_start, str):
+        dt = _parse_date(listing_start)
+        listing_start = dt.date() if dt else None
+    if isinstance(listing_end, str):
+        dt = _parse_date(listing_end)
+        listing_end = dt.date() if dt else None
+
     if listing_start is None:
         listing_start = today - relativedelta(months=2)
     if listing_end is None:
