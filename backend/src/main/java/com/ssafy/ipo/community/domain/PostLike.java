@@ -2,13 +2,13 @@ package com.ssafy.ipo.community.domain;
 
 import com.ssafy.ipo.member.domain.Member;
 import jakarta.persistence.Column;
+import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.Id;
-import jakarta.persistence.IdClass;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.MapsId;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -23,16 +23,18 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor
 @Builder
-@IdClass(PostLikeId.class)
 @EntityListeners(AuditingEntityListener.class)
 public class PostLike {
 
-    @Id
+    @EmbeddedId
+    private PostLikeId id;
+
+    @MapsId("postId")
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "post_id", nullable = false)
     private Post post;
 
-    @Id
+    @MapsId("memberId")
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "member_id", nullable = false)
     private Member member;
@@ -40,4 +42,12 @@ public class PostLike {
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    public static PostLike of(Post post, Member member) {
+        return PostLike.builder()
+                .id(new PostLikeId(post.getPostId(), member.getMemberId()))
+                .post(post)
+                .member(member)
+                .build();
+    }
 }

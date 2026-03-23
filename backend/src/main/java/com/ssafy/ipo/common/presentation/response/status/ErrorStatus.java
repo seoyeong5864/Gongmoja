@@ -16,7 +16,12 @@ public enum ErrorStatus {
     KAKAO_AUTH_FAILED(HttpStatus.BAD_REQUEST, "AUTH4001", "카카오 인증에 실패했습니다."),
     MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER404", "존재하지 않는 회원입니다."),
 
-    BADGE_NOT_EARNED(HttpStatus.BAD_REQUEST, "BADGE4001", "획득하지 않은 뱃지입니다.")
+    BADGE_NOT_EARNED(HttpStatus.BAD_REQUEST, "BADGE4001", "획득하지 않은 뱃지입니다."),
+
+    POST_NOT_FOUND(HttpStatus.NOT_FOUND, "COMMUNITY4041", "존재하지 않는 게시글입니다."),
+    REPLY_NOT_FOUND(HttpStatus.NOT_FOUND, "COMMUNITY4042", "존재하지 않는 댓글입니다."),
+    UNAUTHORIZED_MODIFICATION(HttpStatus.FORBIDDEN, "COMMUNITY403", "수정/삭제 권한이 없습니다."),
+    COMPANY_NOT_FOUND(HttpStatus.NOT_FOUND, "IPO404", "존재하지 않는 기업입니다.")
     ;
     private final HttpStatus httpStatus;
     private final String code;
