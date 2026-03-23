@@ -83,6 +83,15 @@ public class Ipo {
     // 최소 청약 증거금
     private Integer minMarginAmt;
 
+    // 상장일 시초가
+    private Integer initialOpenPrice;
+
+    // 상장일 최고가
+    private Integer initialHighPrice;
+
+    // 상장일 종가
+    private Integer initialClosePrice;
+
     // 환매청구권 여부 (true: 있음, false: 없음)
     private Boolean putBackOption;
 
