@@ -295,9 +295,11 @@ def enrich_and_save_ipo_from_dart(
         return {"status": "skip", "message": "DART_API_KEY not set", "updated": 0, "skipped": 0, "total": 0}
     session = get_sync_session()
     try:
+        today = datetime.utcnow().date()
         stmt = (
             select(Ipo, Company)
             .join(Company, Ipo.company_id == Company.company_id)
+            .where((Ipo.listing_dt >= today) | (Ipo.listing_dt == None))
         )
         if status_filter:
             stmt = stmt.where(Ipo.status.in_(status_filter))

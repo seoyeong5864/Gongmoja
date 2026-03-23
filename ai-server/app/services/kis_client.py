@@ -181,7 +181,7 @@ def fetch_pub_offer(token: str) -> list[dict[str, Any]]:
         "custtype": "P",
     }
     today = datetime.utcnow()
-    start_dt = (today - timedelta(days=30)).strftime("%Y%m%d")
+    start_dt = today.strftime("%Y%m%d")
     end_dt = (today + timedelta(days=30)).strftime("%Y%m%d")
     params = {
         "SHT_CD": "",
@@ -366,42 +366,45 @@ def save_pub_offer_to_db(rows: list[dict[str, Any]]) -> tuple[int, int]:
                     session.add(ipo)
                     ipo_upserted += 1
                 else:
-                    if row.get("df_start_dt") is not None:
-                        ipo.df_start_dt = row["df_start_dt"]
-                    if row.get("df_end_dt") is not None:
-                        ipo.df_end_dt = row["df_end_dt"]
-                    if row.get("sub_start_dt") is not None:
-                        ipo.sub_start_dt = row["sub_start_dt"]
-                    if row.get("sub_end_dt") is not None:
-                        ipo.sub_end_dt = row["sub_end_dt"]
-                    if row.get("refund_dt") is not None:
-                        ipo.refund_dt = row["refund_dt"]
-                    if row.get("listing_dt") is not None:
-                        ipo.listing_dt = row["listing_dt"]
-                    if row.get("hope_price_min") is not None:
-                        ipo.hope_price_min = row["hope_price_min"]
-                    if row.get("hope_price_max") is not None:
-                        ipo.hope_price_max = row["hope_price_max"]
-                    if row.get("final_price") is not None:
-                        ipo.final_price = row["final_price"]
-                    if row.get("total_shares") is not None:
-                        ipo.total_shares = row["total_shares"]
-                    if row.get("total_amount") is not None:
-                        ipo.total_amount = row["total_amount"]
-                    if row.get("min_sub_qty") is not None:
-                        ipo.min_sub_qty = row["min_sub_qty"]
-                    if row.get("min_margin_amt") is not None:
-                        ipo.min_margin_amt = row["min_margin_amt"]
-                    if row.get("inst_part_cnt") is not None:
-                        ipo.inst_part_cnt = row["inst_part_cnt"]
-                    if row.get("inst_comp_rate") is not None:
-                        ipo.inst_comp_rate = row["inst_comp_rate"]
-                    if row.get("pledge_rate") is not None:
-                        ipo.pledge_rate = row["pledge_rate"]
-                    if row.get("circulating_rate") is not None:
-                        ipo.circulating_rate = row["circulating_rate"]
-                    if row.get("old_share_ratio") is not None:
-                        ipo.old_share_ratio = row["old_share_ratio"]
+                    # 기존 데이터가 없는(None) 경우에만 보충 (사용자 요청: 덮어씌우지 말 것)
+                    if ipo.df_start_dt is None:
+                        ipo.df_start_dt = row.get("df_start_dt")
+                    if ipo.df_end_dt is None:
+                        ipo.df_end_dt = row.get("df_end_dt")
+                    if ipo.sub_start_dt is None:
+                        ipo.sub_start_dt = row.get("sub_start_dt")
+                    if ipo.sub_end_dt is None:
+                        ipo.sub_end_dt = row.get("sub_end_dt")
+                    if ipo.refund_dt is None:
+                        ipo.refund_dt = row.get("refund_dt")
+                    if ipo.listing_dt is None:
+                        ipo.listing_dt = row.get("listing_dt")
+                    if ipo.hope_price_min is None:
+                        ipo.hope_price_min = row.get("hope_price_min")
+                    if ipo.hope_price_max is None:
+                        ipo.hope_price_max = row.get("hope_price_max")
+                    if ipo.final_price is None:
+                        ipo.final_price = row.get("final_price")
+                    if ipo.total_shares is None:
+                        ipo.total_shares = row.get("total_shares")
+                    if ipo.total_amount is None:
+                        ipo.total_amount = row.get("total_amount")
+                    if ipo.min_sub_qty is None:
+                        ipo.min_sub_qty = row.get("min_sub_qty")
+                    if ipo.min_margin_amt is None:
+                        ipo.min_margin_amt = row.get("min_margin_amt")
+                    if ipo.inst_part_cnt is None:
+                        ipo.inst_part_cnt = row.get("inst_part_cnt")
+                    if ipo.inst_comp_rate is None:
+                        ipo.inst_comp_rate = row.get("inst_comp_rate")
+                    if ipo.pledge_rate is None:
+                        ipo.pledge_rate = row.get("pledge_rate")
+                    if ipo.circulating_rate is None:
+                        ipo.circulating_rate = row.get("circulating_rate")
+                    if ipo.old_share_ratio is None:
+                        ipo.old_share_ratio = row.get("old_share_ratio")
+                    
+                    # status는 현재 날짜 기준 상태값이므로 계산된 값으로 최신화
                     ipo.status = status
 
             session.commit()

@@ -88,27 +88,36 @@ async def save_ipos_to_db(db: AsyncSession, raw_ipos: list[RawIpoData]) -> None:
             ipo = Ipo(company_id=company.company_id)
             db.add(ipo)
             
-        # Ipo 필드 업데이트
-        ipo.df_start_dt = raw.df_start_dt
-        ipo.df_end_dt = raw.df_end_dt
-        ipo.sub_start_dt = raw.sub_start_dt
-        ipo.sub_end_dt = raw.sub_end_dt
-        ipo.refund_dt = raw.refund_dt
-        ipo.listing_dt = raw.listing_dt
-        ipo.hope_price_min = raw.hope_price_min
-        ipo.hope_price_max = raw.hope_price_max
-        ipo.final_price = raw.final_price
-        ipo.total_shares = raw.total_shares
-        ipo.total_amount = raw.total_amount
-        ipo.min_sub_qty = raw.min_sub_qty
-        ipo.min_margin_amt = raw.min_margin_amt
+        # Ipo 필드 업데이트 (상장 전이면 38com 최신 정보로 갱신, 상장 후면 결측치만 보완)
+        is_not_completed = (ipo.status != IpoStatus.COMPLETED)
+        
+        def should_update(current_val, new_val):
+            if new_val is None: return False
+            if is_not_completed: return True # 상장 전엔 무조건 최신 정보(38com) 반영
+            return current_val is None # 상장 후엔 결측치만 보충
+            
+        if should_update(ipo.df_start_dt, raw.df_start_dt): ipo.df_start_dt = raw.df_start_dt
+        if should_update(ipo.df_end_dt, raw.df_end_dt): ipo.df_end_dt = raw.df_end_dt
+        if should_update(ipo.sub_start_dt, raw.sub_start_dt): ipo.sub_start_dt = raw.sub_start_dt
+        if should_update(ipo.sub_end_dt, raw.sub_end_dt): ipo.sub_end_dt = raw.sub_end_dt
+        if should_update(ipo.refund_dt, raw.refund_dt): ipo.refund_dt = raw.refund_dt
+        if should_update(ipo.listing_dt, raw.listing_dt): ipo.listing_dt = raw.listing_dt
+        if should_update(ipo.hope_price_min, raw.hope_price_min): ipo.hope_price_min = raw.hope_price_min
+        if should_update(ipo.hope_price_max, raw.hope_price_max): ipo.hope_price_max = raw.hope_price_max
+        if should_update(ipo.final_price, raw.final_price): ipo.final_price = raw.final_price
+        if should_update(ipo.total_shares, raw.total_shares): ipo.total_shares = raw.total_shares
+        if should_update(ipo.total_amount, raw.total_amount): ipo.total_amount = raw.total_amount
+        if should_update(ipo.min_sub_qty, raw.min_sub_qty): ipo.min_sub_qty = raw.min_sub_qty
+        if should_update(ipo.min_margin_amt, raw.min_margin_amt): ipo.min_margin_amt = raw.min_margin_amt
+        if should_update(ipo.put_back_option, raw.put_back_option): ipo.put_back_option = raw.put_back_option
+        if should_update(ipo.inst_part_cnt, raw.inst_part_cnt): ipo.inst_part_cnt = raw.inst_part_cnt
+        if should_update(ipo.inst_comp_rate, raw.inst_comp_rate): ipo.inst_comp_rate = raw.inst_comp_rate
+        if should_update(ipo.pledge_rate, raw.pledge_rate): ipo.pledge_rate = raw.pledge_rate
+        if should_update(ipo.circulating_rate, raw.circulating_rate): ipo.circulating_rate = raw.circulating_rate
+        if should_update(ipo.old_share_ratio, raw.old_share_ratio): ipo.old_share_ratio = raw.old_share_ratio
+        
+        # status는 현재 날짜 기준 상태값이므로 상장 전후 상관없이 최신화 유지
         ipo.status = raw.status
-        ipo.put_back_option = raw.put_back_option
-        ipo.inst_part_cnt = raw.inst_part_cnt
-        ipo.inst_comp_rate = raw.inst_comp_rate
-        ipo.pledge_rate = raw.pledge_rate
-        ipo.circulating_rate = raw.circulating_rate
-        ipo.old_share_ratio = raw.old_share_ratio
         
         await db.flush()
 
