@@ -56,7 +56,7 @@ public class IpoScheduleResponse {
                 .build();
     }
 
-    private static IpoData toIpoData(Ipo ipo, Set<Integer> bookmarkedIpoIds) {
+    public static IpoData toIpoData(Ipo ipo, Set<Integer> bookmarkedIpoIds) {
         boolean bookmarked = bookmarkedIpoIds.contains(ipo.getIpoId());
 
         List<BrokerInfo> brokerInfos = ipo.getIpoBrokers().stream()

@@ -6,9 +6,12 @@ import com.ssafy.ipo.common.presentation.response.exception.GeneralException;
 import com.ssafy.ipo.common.presentation.response.status.ErrorStatus;
 import com.ssafy.ipo.ipo.domain.Ipo;
 import com.ssafy.ipo.ipo.domain.IpoRepository;
+import com.ssafy.ipo.ipo.presentation.dto.response.IpoScheduleResponse;
 import com.ssafy.ipo.member.domain.Member;
 import com.ssafy.ipo.member.domain.MemberRepository;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +23,15 @@ public class BookmarkService {
     private final UserIpoRepository userIpoRepository;
     private final MemberRepository memberRepository;
     private final IpoRepository ipoRepository;
+
+    @Transactional(readOnly = true)
+    public List<IpoScheduleResponse.IpoData> getBookmarkedIpos(Integer memberId) {
+        List<Ipo> ipos = userIpoRepository.findIposByMemberId(memberId);
+        Set<Integer> bookmarkedIds = userIpoRepository.findIpoIdsByMemberId(memberId);
+        return ipos.stream()
+                .map(ipo -> IpoScheduleResponse.toIpoData(ipo, bookmarkedIds))
+                .toList();
+    }
 
     @Transactional
     public boolean toggleBookmark(Integer memberId, Integer ipoId) {
