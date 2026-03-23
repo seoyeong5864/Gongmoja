@@ -236,7 +236,7 @@ export function IpoDetailView({ stockId: _stockId, isLoggedIn, defaultTab }: Ipo
             {activeDetailTab === '공모정보' && (
               <div className="flex flex-col gap-3">
                 <div className="rounded-2xl bg-white p-4 shadow-sm">
-                  <div className="mb-3 flex items-center gap-2">
+                  <div className="mb-5 flex items-center gap-2">
                     <div className="h-5 w-1 rounded-full bg-blue-500" />
                     <h3 className="text-sm font-semibold text-slate-800">균등 배정 정보</h3>
                   </div>
@@ -260,7 +260,7 @@ export function IpoDetailView({ stockId: _stockId, isLoggedIn, defaultTab }: Ipo
                 </div>
 
                 <div className="rounded-2xl bg-white p-4 shadow-sm">
-                  <div className="mb-3 flex items-center gap-2">
+                  <div className="mb-5 flex items-center gap-2">
                     <div className="h-5 w-1 rounded-full bg-blue-500" />
                     <h3 className="text-sm font-semibold text-slate-800">주관사 경쟁률</h3>
                   </div>

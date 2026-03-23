@@ -1,6 +1,42 @@
 'use client'
 
-import { AlertTriangle, AlertCircle, TrendingDown, Info } from 'lucide-react'
+import { AlertCircle, TrendingDown, Info, CircleCheck, CircleMinus, AlertTriangle } from 'lucide-react'
+
+type RiskGrade = '추천' | '보통' | '위험'
+
+const GRADE_CONFIG: Record<RiskGrade, {
+  bgColor: string
+  iconBg: string
+  iconColor: string
+  textColor: string
+  watermarkColor: string
+  Icon: typeof CircleCheck
+}> = {
+  추천: {
+    bgColor: '#F0FFF4',
+    iconBg: 'bg-emerald-100',
+    iconColor: 'text-emerald-500',
+    textColor: 'text-emerald-500',
+    watermarkColor: 'text-emerald-400',
+    Icon: CircleCheck,
+  },
+  보통: {
+    bgColor: '#FFF9F0',
+    iconBg: 'bg-amber-100',
+    iconColor: 'text-amber-500',
+    textColor: 'text-amber-500',
+    watermarkColor: 'text-amber-400',
+    Icon: CircleMinus,
+  },
+  위험: {
+    bgColor: '#FFF0F0',
+    iconBg: 'bg-rose-100',
+    iconColor: 'text-rose-500',
+    textColor: 'text-rose-500',
+    watermarkColor: 'text-rose-400',
+    Icon: AlertTriangle,
+  },
+}
 
 interface RiskItem {
   icon: React.ReactNode
@@ -34,6 +70,11 @@ interface InvestmentRiskTabProps {
 }
 
 export function InvestmentRiskTab({ isLoggedIn }: InvestmentRiskTabProps) {
+  // TODO: 실제 API 데이터에서 등급을 받아올 예정
+  const currentGrade: RiskGrade = '보통'
+  const grade = GRADE_CONFIG[currentGrade]
+  const GradeIcon = grade.Icon
+
   if (!isLoggedIn) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 px-4 py-16 text-center">
@@ -57,23 +98,19 @@ export function InvestmentRiskTab({ isLoggedIn }: InvestmentRiskTabProps) {
         </div>
 
         {/* 종합 등급 카드 */}
-        <div className="relative overflow-hidden rounded-xl p-4" style={{ backgroundColor: '#FFF9F0' }}>
-          {/* 배경 삼각형 워터마크 */}
+        <div className="relative overflow-hidden rounded-xl p-4" style={{ backgroundColor: grade.bgColor }}>
+          {/* 배경 워터마크 */}
           <div className="absolute -bottom-3 -right-3 opacity-[0.15]">
-            <AlertTriangle className="size-28 text-amber-400" strokeWidth={1.5} />
+            <GradeIcon className={`size-28 ${grade.watermarkColor}`} strokeWidth={1.5} />
           </div>
 
-          <div className="relative flex items-start gap-3">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-amber-100">
-              <AlertTriangle className="size-4 text-amber-500" />
+          <div className="relative flex items-center gap-3">
+            <div className={`flex size-8 shrink-0 items-center justify-center rounded-full ${grade.iconBg}`}>
+              <GradeIcon className={`size-4 ${grade.iconColor}`} />
             </div>
             <div>
               <p className="mb-0.5 text-xs text-slate-400">AI 분석 종합 등급</p>
-              <p className="text-xl font-bold text-amber-500">주의 (Normal)</p>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                동종 업계 대비 높은 밸류에이션 부담이 있으나, 기술 특례 상장으로 인한 성장성은
-                기대됩니다. 상장일 유통물량 출회에 유의가 필요합니다.
-              </p>
+              <p className={`text-xl font-bold ${grade.textColor}`}>{currentGrade}</p>
             </div>
           </div>
         </div>

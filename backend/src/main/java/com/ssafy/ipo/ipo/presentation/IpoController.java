@@ -1,5 +1,6 @@
 package com.ssafy.ipo.ipo.presentation;
 
+import com.ssafy.ipo.common.presentation.OptionalMemberId;
 import com.ssafy.ipo.common.presentation.response.ApiResponse;
 import com.ssafy.ipo.ipo.application.IpoService;
 import com.ssafy.ipo.ipo.presentation.dto.response.IpoScheduleResponse;
@@ -27,8 +28,9 @@ public class IpoController {
                     + "증권사별 경쟁률은 실시간 경쟁률 우선, 없을 경우 예상 경쟁률로 반환됩니다."
     )
     @GetMapping("/schedule/weekly")
-    public ApiResponse<List<IpoScheduleResponse>> getThisWeekIpoSchedules() {
-        List<IpoScheduleResponse> responses = ipoService.getThisWeekIpos();
+    public ApiResponse<List<IpoScheduleResponse>> getThisWeekIpoSchedules(
+            @OptionalMemberId Integer memberId) {
+        List<IpoScheduleResponse> responses = ipoService.getThisWeekIpos(memberId);
         return ApiResponse.onSuccess(responses);
     }
 }

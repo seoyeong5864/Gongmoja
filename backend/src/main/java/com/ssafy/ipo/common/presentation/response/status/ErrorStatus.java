@@ -21,7 +21,9 @@ public enum ErrorStatus {
     POST_NOT_FOUND(HttpStatus.NOT_FOUND, "COMMUNITY4041", "존재하지 않는 게시글입니다."),
     REPLY_NOT_FOUND(HttpStatus.NOT_FOUND, "COMMUNITY4042", "존재하지 않는 댓글입니다."),
     UNAUTHORIZED_MODIFICATION(HttpStatus.FORBIDDEN, "COMMUNITY403", "수정/삭제 권한이 없습니다."),
-    COMPANY_NOT_FOUND(HttpStatus.NOT_FOUND, "IPO404", "존재하지 않는 기업입니다.")
+    COMPANY_NOT_FOUND(HttpStatus.NOT_FOUND, "IPO404", "존재하지 않는 기업입니다."),
+    NICKNAME_DUPLICATED(HttpStatus.CONFLICT, "MEMBER4091", "이미 사용 중인 닉네임입니다."),
+    NICKNAME_INVALID(HttpStatus.BAD_REQUEST, "MEMBER4001", "닉네임은 1자 이상 15자 이하여야 합니다.")
     ;
     private final HttpStatus httpStatus;
     private final String code;
