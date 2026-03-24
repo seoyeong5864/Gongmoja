@@ -30,7 +30,7 @@ export function useWeeklyIpo() {
   return useSuspenseQuery({
     queryKey: ipoKeys.weekly(),
     queryFn: async () => {
-      const res = await apiBrowser.get<SpringApiResponse<IpoScheduleResult>>('/ipo/weekly')
+      const res = await apiBrowser.get<SpringApiResponse<IpoScheduleResult>>('/api/ipo/weekly')
       const { today, ipoDatas } = res.result
       return {
         items: ipoDatas.map((item) => ({
@@ -49,7 +49,7 @@ export function useMonthlyIpo(year: number, month: number) {
     queryKey: ipoKeys.monthly(year, month),
     queryFn: async () => {
       const res = await apiBrowser.get<SpringApiResponse<IpoScheduleResult>>(
-        `/ipo/schedule/monthly?year=${year}&month=${month}`
+        `/api/ipo/schedule/monthly?year=${year}&month=${month}`
       )
       const { today, ipoDatas } = res.result
       return {
