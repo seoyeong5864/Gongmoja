@@ -1,5 +1,13 @@
 import type { IpoItem, ScheduleType } from '@/types/ipo'
 
+// eventDate 기준으로 scheduleType 파생
+export function deriveScheduleType(item: IpoItem, eventDate: string): ScheduleType {
+  const d = eventDate.slice(0, 10)
+  if (d === item.listingDate.slice(0, 10)) return 'LISTING'
+  if (d === item.refundDate.slice(0, 10)) return 'REFUND'
+  return 'SUBSCRIPTION'
+}
+
 export function formatDday(dday: number): string {
   if (dday === 0) return 'D-DAY'
   return `D-${dday}`
@@ -30,13 +38,6 @@ export function formatDateDisplay(dateStr: string, dday: number): string {
   return `${month}.${day} (${dayOfWeek})`
 }
 
-// currentDate 기준으로 scheduleType 파생
-export function deriveScheduleType(item: IpoItem): ScheduleType {
-  const cur = item.currentDate.slice(0, 10)
-  if (cur === item.listingDate.slice(0, 10)) return 'LISTING'
-  if (cur === item.refundDate.slice(0, 10)) return 'REFUND'
-  return 'SUBSCRIPTION'
-}
 
 export function formatRelativeTime(createdAt: string): string {
   const diffMin = Math.floor((Date.now() - new Date(createdAt).getTime()) / 60000)

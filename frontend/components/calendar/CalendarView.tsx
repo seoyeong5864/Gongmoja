@@ -7,7 +7,6 @@ import { CalendarGrid } from '@/components/calendar/CalendarGrid'
 import { IpoCard } from '@/components/ipo/IpoCard'
 import { SubscriptionDdayCard } from '@/components/ipo/SubscriptionDdayCard'
 import { useMonthlyIpo, useToggleBookmark } from '@/hooks/queries/useIpoQueries'
-import { calcDday } from '@/lib/utils/format'
 import { buildEventMap, toDateStr } from '@/lib/utils/calendar'
 import type { FilterType, IpoItem, ScheduleType } from '@/types/ipo'
 
@@ -115,7 +114,7 @@ export function CalendarView({ isLoggedIn }: Props) {
   return (
     <div className="flex flex-col pb-4">
       {/* 달력 카드 */}
-      <div className="mx-4 mt-3 rounded-2xl bg-white shadow-md shadow-gray-200/80 ring-1 ring-gray-100">
+      <div className="mx-4 mt-3 rounded-2xl bg-white shadow-md ring-1 shadow-gray-200/80 ring-gray-100">
         <CalendarHeader
           year={year}
           month={month}
@@ -172,7 +171,6 @@ export function CalendarView({ isLoggedIn }: Props) {
             <SubscriptionDdayCard
               key={item.ipoId}
               item={item}
-              today={serverToday}
               isFavorite={item.bookmarked}
               onToggleFavorite={toggleFavorite}
             />
@@ -181,6 +179,7 @@ export function CalendarView({ isLoggedIn }: Props) {
             <IpoCard
               key={item.ipoId}
               item={item}
+              eventDate={selectedDate}
               today={serverToday}
               isFavorite={item.bookmarked}
               onToggleFavorite={toggleFavorite}

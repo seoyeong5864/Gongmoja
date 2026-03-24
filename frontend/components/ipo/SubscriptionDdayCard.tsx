@@ -1,20 +1,19 @@
 import Link from 'next/link'
 import { Star } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { formatDday, calcDday } from '@/lib/utils/format'
+import { formatDday } from '@/lib/utils/format'
 import { BrokerBadges } from '@/components/ipo/BrokerBadges'
 import { SubscriptionButton } from '@/components/ipo/SubscriptionButton'
 import type { IpoItem } from '@/types/ipo'
 
 interface Props {
   item: IpoItem
-  today?: string // 서버 기준 오늘 "YYYY-MM-DD"
   isFavorite: boolean
   onToggleFavorite: (ipoId: number) => void
 }
 
-export function SubscriptionDdayCard({ item, today, isFavorite, onToggleFavorite }: Props) {
-  const dday = calcDday(item.currentDate, today)
+export function SubscriptionDdayCard({ item, isFavorite, onToggleFavorite }: Props) {
+  const dday = 0
 
   return (
     <Link href={`/ipo/${item.ipoId}`}>

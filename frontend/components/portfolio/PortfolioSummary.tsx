@@ -2,10 +2,10 @@
 
 import { TrendingUp } from 'lucide-react'
 import { formatAmount } from '@/lib/utils/format'
-import { usePortfolioSummary } from '@/hooks/queries/usePortfolioQueries'
+import { usePortfolioReport } from '@/hooks/queries/usePortfolioQueries'
 
 export function PortfolioSummary() {
-  const { data: summary } = usePortfolioSummary()
+  const { data: report } = usePortfolioReport()
 
   return (
     <section className="px-4 pt-4">
@@ -19,7 +19,7 @@ export function PortfolioSummary() {
         <div className="relative overflow-hidden rounded-2xl bg-blue-500 p-4">
           <p className="text-sm text-blue-100">총 수익</p>
           <p className="mt-1 text-3xl font-bold text-white">
-            {summary.totalProfit >= 0 ? '+' : ''}{formatAmount(summary.totalProfit)}
+            {report.totalProfit >= 0 ? '+' : ''}{formatAmount(report.totalProfit)}
           </p>
           <TrendingUp className="absolute right-4 top-4 size-6 text-blue-300" />
         </div>
@@ -28,15 +28,15 @@ export function PortfolioSummary() {
         <div className="grid grid-cols-3 gap-2">
           <StatBox
             label="누적 수익률"
-            value={`${summary.cumulativeReturn >= 0 ? '+' : ''}${summary.cumulativeReturn}%`}
+            value={`${report.totalProfitRate >= 0 ? '+' : ''}${report.totalProfitRate}%`}
             highlight
           />
           <StatBox
             label="총 참여 횟수"
-            value={`${summary.totalParticipation}건`}
+            value={`${report.totalParticipationCount}건`}
             highlight
           />
-          <StatBox label="승률" value={`${summary.winRate}%`} />
+          <StatBox label="승률" value={`${report.winRate}%`} />
         </div>
       </div>
     </section>
