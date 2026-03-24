@@ -3,8 +3,8 @@ import type { PortfolioReport } from '@/types/portfolio'
 
 export const mockPortfolio: PortfolioReport = {
   totalProfit: 420000,
-  cumulativeReturn: 17.9,
-  totalParticipation: 17,
+  totalProfitRate: 17.9,
+  totalParticipationCount: 17,
   winRate: 71,
 }
 

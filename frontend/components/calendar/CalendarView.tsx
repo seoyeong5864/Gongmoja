@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { CalendarHeader } from '@/components/calendar/CalendarHeader'
 import { CalendarGrid } from '@/components/calendar/CalendarGrid'
 import { IpoCard } from '@/components/ipo/IpoCard'
 import { SubscriptionDdayCard } from '@/components/ipo/SubscriptionDdayCard'
-import { useMonthlyIpo } from '@/hooks/queries/useIpoQueries'
+import { useMonthlyIpo, useToggleBookmark } from '@/hooks/queries/useIpoQueries'
 import { calcDday } from '@/lib/utils/format'
 import { buildEventMap, toDateStr } from '@/lib/utils/calendar'
 import type { FilterType, IpoItem, ScheduleType } from '@/types/ipo'
@@ -25,16 +25,12 @@ export function CalendarView({ isLoggedIn }: Props) {
   const [month, setMonth] = useState(clientMonth)
   const [selectedDate, setSelectedDate] = useState(clientToday)
   const [filter, setFilter] = useState<FilterType>('전체')
-  const [favorites, setFavorites] = useState<Set<number>>(new Set())
+  const { mutate: toggleBookmark } = useToggleBookmark()
 
   const { data } = useMonthlyIpo(year, month)
   const items = data?.items ?? []
   // 서버 기준 오늘 날짜 (API currentDate 필드), 없으면 클라이언트 날짜 fallback
   const serverToday = data?.today ?? clientToday
-
-  useEffect(() => {
-    setFavorites(new Set(items.filter((s) => s.bookmarked).map((s) => s.ipoId)))
-  }, [items])
 
   // 월 이동 범위: serverToday 기준 ± 1
   const getOffset = (y: number, m: number) => y * 12 + m
@@ -66,13 +62,7 @@ export function CalendarView({ isLoggedIn }: Props) {
   }
 
   const toggleFavorite = (ipoId: number) => {
-    setFavorites((prev) => {
-      const next = new Set(prev)
-      if (next.has(ipoId)) next.delete(ipoId)
-      else next.add(ipoId)
-      return next
-    })
-    // TODO: POST /api/ipo/{ipoId}/bookmark
+    toggleBookmark(ipoId)
   }
 
   const eventMap = useMemo(() => buildEventMap(items), [items])
@@ -110,11 +100,11 @@ export function CalendarView({ isLoggedIn }: Props) {
       case '환불':
         return nonDdayItems.filter((s) => typeFor(s) === 'REFUND')
       case '즐겨찾기':
-        return nonDdayItems.filter((s) => favorites.has(s.ipoId))
+        return nonDdayItems.filter((s) => s.bookmarked)
       default:
         return nonDdayItems
     }
-  }, [nonDdayItems, filter, favorites, dateEvents])
+  }, [nonDdayItems, filter, dateEvents])
 
   const tabs: FilterType[] = isLoggedIn
     ? ['전체', '청약', '상장', '환불', '즐겨찾기']
@@ -183,7 +173,7 @@ export function CalendarView({ isLoggedIn }: Props) {
               key={item.ipoId}
               item={item}
               today={serverToday}
-              isFavorite={favorites.has(item.ipoId)}
+              isFavorite={item.bookmarked}
               onToggleFavorite={toggleFavorite}
             />
           ))}
@@ -192,7 +182,7 @@ export function CalendarView({ isLoggedIn }: Props) {
               key={item.ipoId}
               item={item}
               today={serverToday}
-              isFavorite={favorites.has(item.ipoId)}
+              isFavorite={item.bookmarked}
               onToggleFavorite={toggleFavorite}
             />
           ))}

@@ -38,8 +38,8 @@ function PortfolioData() {
           </div>
 
           <div className="grid grid-cols-3 gap-2">
-            <StatBox label="누적 수익률" value={`${portfolio.cumulativeReturn >= 0 ? '+' : ''}${portfolio.cumulativeReturn}%`} highlight />
-            <StatBox label="총 참여 횟수" value={`${portfolio.totalParticipation}건`} highlight />
+            <StatBox label="누적 수익률" value={`${portfolio.totalProfitRate >= 0 ? '+' : ''}${portfolio.totalProfitRate}%`} highlight />
+            <StatBox label="총 참여 횟수" value={`${portfolio.totalParticipationCount}건`} highlight />
             <StatBox label="승률" value={`${portfolio.winRate}%`} />
           </div>
         </div>

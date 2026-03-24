@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { IpoCard } from '@/components/ipo/IpoCard'
 import { SubscriptionDdayCard } from '@/components/ipo/SubscriptionDdayCard'
-import { useWeeklyIpo } from '@/hooks/queries/useIpoQueries'
+import { useWeeklyIpo, useToggleBookmark } from '@/hooks/queries/useIpoQueries'
 import { deriveScheduleType, calcDday } from '@/lib/utils/format'
 import type { FilterType } from '@/types/ipo'
 
@@ -31,18 +31,10 @@ export function IpoCardList({ isLoggedIn }: Props) {
   }, [data?.items, serverToday])
 
   const [filter, setFilter] = useState<FilterType>('전체')
-  const [favorites, setFavorites] = useState<Set<number>>(
-    () => new Set(items.filter((s) => s.bookmarked).map((s) => s.ipoId))
-  )
+  const { mutate: toggleBookmark } = useToggleBookmark()
 
   const toggleFavorite = (ipoId: number) => {
-    setFavorites((prev) => {
-      const next = new Set(prev)
-      if (next.has(ipoId)) next.delete(ipoId)
-      else next.add(ipoId)
-      return next
-    })
-    // TODO: POST /api/ipo/{ipoId}/bookmark
+    toggleBookmark(ipoId)
   }
 
   const tabs: FilterType[] = isLoggedIn
@@ -78,11 +70,11 @@ export function IpoCardList({ isLoggedIn }: Props) {
       case '환불':
         return nonDdaySchedules.filter((s) => deriveScheduleType(s) === 'REFUND')
       case '즐겨찾기':
-        return nonDdaySchedules.filter((s) => favorites.has(s.ipoId))
+        return nonDdaySchedules.filter((s) => s.bookmarked)
       default:
         return nonDdaySchedules
     }
-  }, [nonDdaySchedules, filter, favorites])
+  }, [nonDdaySchedules, filter])
 
   const totalCount = ddaySubscriptions.length + filtered.length
 
@@ -96,7 +88,7 @@ export function IpoCardList({ isLoggedIn }: Props) {
               key={item.ipoId}
               item={item}
               today={serverToday}
-              isFavorite={favorites.has(item.ipoId)}
+              isFavorite={item.bookmarked}
               onToggleFavorite={toggleFavorite}
             />
           ))}
@@ -136,7 +128,7 @@ export function IpoCardList({ isLoggedIn }: Props) {
               key={item.ipoId}
               item={item}
               today={serverToday}
-              isFavorite={favorites.has(item.ipoId)}
+              isFavorite={item.bookmarked}
               onToggleFavorite={toggleFavorite}
             />
           ))}
