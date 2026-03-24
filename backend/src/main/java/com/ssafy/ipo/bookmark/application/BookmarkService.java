@@ -26,10 +26,8 @@ public class BookmarkService {
 
     @Transactional(readOnly = true)
     public List<IpoScheduleResponse.IpoData> getBookmarkedIpos(Integer memberId) {
-        List<Ipo> ipos = userIpoRepository.findIposByMemberId(memberId);
-        Set<Integer> bookmarkedIds = userIpoRepository.findIpoIdsByMemberId(memberId);
-        return ipos.stream()
-                .map(ipo -> IpoScheduleResponse.toIpoData(ipo, bookmarkedIds))
+        return userIpoRepository.findByMemberIdWithIpo(memberId).stream()
+                .map(userIpo -> IpoScheduleResponse.toIpoData(userIpo.getIpo(), Set.of(userIpo.getIpo().getIpoId())))
                 .toList();
     }
 

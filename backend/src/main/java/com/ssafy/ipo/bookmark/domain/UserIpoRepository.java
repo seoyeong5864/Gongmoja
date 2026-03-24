@@ -19,12 +19,13 @@ public interface UserIpoRepository extends JpaRepository<UserIpo, UserIpoId> {
     Set<Integer> findIpoIdsByMemberId(@Param("memberId") Integer memberId);
 
     @Query("""
-        SELECT DISTINCT u.ipo FROM UserIpo u
-        JOIN FETCH u.ipo.company
-        LEFT JOIN FETCH u.ipo.ipoBrokers ib
+        SELECT u FROM UserIpo u
+        JOIN FETCH u.ipo i
+        JOIN FETCH i.company
+        LEFT JOIN FETCH i.ipoBrokers ib
         LEFT JOIN FETCH ib.broker
         WHERE u.member.memberId = :memberId
-        ORDER BY u.ipo.subStartDt ASC
+        ORDER BY u.createdAt DESC
     """)
-    List<Ipo> findIposByMemberId(@Param("memberId") Integer memberId);
+    List<UserIpo> findByMemberIdWithIpo(@Param("memberId") Integer memberId);
 }
