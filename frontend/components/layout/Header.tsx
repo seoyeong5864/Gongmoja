@@ -2,12 +2,17 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Bell, CalendarDays, Search, Settings, LayoutGrid } from 'lucide-react'
+import { Bell, Briefcase, CalendarDays, Search, Settings, LayoutGrid } from 'lucide-react'
 
 const HEADER_CONFIG = {
   '/community': {
     icon: LayoutGrid,
     title: '공모주 커뮤니티',
+    showSearch: false,
+  },
+  '/my': {
+    icon: Briefcase,
+    title: '공모주 포트폴리오',
     showSearch: false,
   },
 } as const
