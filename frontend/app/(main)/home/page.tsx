@@ -1,6 +1,13 @@
 import { cookies } from 'next/headers'
+import { Suspense } from 'react'
+import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
+import { getQueryClient } from '@/lib/get-query-client'
+import { portfolioKeys, ipoKeys } from '@/lib/query-keys'
+import { getPortfolioReport } from '@/lib/api/portfolio'
+import { getWeeklyIpo } from '@/lib/api/ipo'
 import { MyPortfolio } from '@/components/portfolio/MyPortfolio'
 import { IpoCardList } from '@/components/ipo/IpoCardList'
+import { Skeleton } from '@/components/ui/skeleton'
 
 export default async function HomePage() {
   const cookieStore = await cookies()
@@ -9,10 +16,60 @@ export default async function HomePage() {
       ? true
       : !!cookieStore.get('accessToken')?.value
 
+  const queryClient = getQueryClient()
+
+  await Promise.all([
+    queryClient.prefetchQuery({ queryKey: ipoKeys.weekly(), queryFn: getWeeklyIpo }),
+    ...(isLoggedIn
+      ? [queryClient.prefetchQuery({ queryKey: portfolioKeys.report(), queryFn: getPortfolioReport })]
+      : []),
+  ])
+
   return (
-    <div className="flex flex-col gap-2 pb-4">
-      <MyPortfolio isLoggedIn={isLoggedIn} />
-      <IpoCardList isLoggedIn={isLoggedIn} />
-    </div>
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <div className="flex flex-col gap-2 pb-4">
+        <Suspense fallback={<PortfolioSkeleton />}>
+          <MyPortfolio isLoggedIn={isLoggedIn} />
+        </Suspense>
+        <Suspense fallback={<IpoListSkeleton />}>
+          <IpoCardList isLoggedIn={isLoggedIn} />
+        </Suspense>
+      </div>
+    </HydrationBoundary>
+  )
+}
+
+function PortfolioSkeleton() {
+  return (
+    <section className="px-4 pt-4">
+      <Skeleton className="mb-3 h-4 w-14" />
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-24 w-full rounded-2xl" />
+        <div className="grid grid-cols-3 gap-2">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="flex flex-col gap-1 rounded-2xl bg-white p-3">
+              <Skeleton className="h-3 w-12" />
+              <Skeleton className="mt-1 h-4 w-10" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function IpoListSkeleton() {
+  return (
+    <section className="flex flex-col gap-4 px-4 pt-4">
+      <div className="flex gap-2">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-8 w-14 rounded-full" />
+        ))}
+      </div>
+      <Skeleton className="h-4 w-24" />
+      {Array.from({ length: 3 }).map((_, i) => (
+        <Skeleton key={i} className="h-28 w-full rounded-2xl" />
+      ))}
+    </section>
   )
 }

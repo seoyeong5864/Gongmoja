@@ -1,94 +1,216 @@
-import type { IpoSchedule } from '@/types/ipo'
-import type { PortfolioReport } from '@/types/portfolio'
+import type { IpoScheduleResult } from '@/types/ipo'
+import type { PortfolioReport, OwnedIpo, RealizedIpo, MonthlyHistory } from '@/types/portfolio'
 
 export const mockPortfolio: PortfolioReport = {
   totalProfit: 420000,
-  cumulativeReturn: 17.9,
-  totalParticipation: 17,
+  totalProfitRate: 17.9,
+  totalParticipationCount: 17,
   winRate: 71,
 }
 
-export const mockSchedules: IpoSchedule[] = [
-  // 청약 D-Day (오렌지 테두리 카드)
+const weeklyIpoDatas: IpoScheduleResult['ipoDatas'] = [
+  // 청약 D-DAY (subEndDate = 오늘 03-23)
   {
-    stockId: 1,
-    stockName: '코스모로보틱스',
-    scheduleType: 'SUBSCRIPTION',
-    dday: 0,
-    isFavorite: true,
-    isSubscriptionDday: true,
-    offeringPrice: '22,000원',
-    minSubscriptionAmount: 110000,
-    minShares: 10,
-    closingTime: '오늘 16:00',
-    brokers: ['미래', '한국'],
-    avgAllotment: [
-      { brokerName: '미래', shares: 1.5 },
-      { brokerName: '한국', shares: 1.3 },
+    ipoId: 1,
+    companyName: '코스모로보틱스',
+    hopePriceMin: 20000,
+    hopePriceMax: 24000,
+    finalPrice: 22000,
+    minSubQty: 10,
+    minMarginAmt: 110000,
+    subStartDate: '2026-03-22T00:00:00',
+    subEndDate: '2026-03-23T00:00:00',
+    listingDate: '2026-03-27T00:00:00',
+    refundDate: '2026-03-26T00:00:00',
+    bookmarked: true,
+    brokers: [
+      { brokerName: '미래에셋', brokerAddress: 'https://securities.miraeasset.com', rateType: '실시간 경쟁률', rate: 1200.5 },
+      { brokerName: '한국투자', brokerAddress: 'https://securities.koreainvestment.com', rateType: '실시간 경쟁률', rate: 1150.3 },
     ],
   },
-  // 청약 D-2
+  // 청약 D+2 (subStartDate = 03-25)
   {
-    stockId: 2,
-    stockName: '에이치알테크',
-    scheduleType: 'SUBSCRIPTION',
-    dday: 2,
-    isFavorite: false,
-    isSubscriptionDday: false,
-    expectedOfferingPrice: '18,000 ~ 22,000원',
-    isExpectedPrice: true,
-    minSubscriptionAmount: 110000,
-    minShares: 10,
-    brokers: ['미래', '한국'],
-    competitionRate: [{ brokerName: '미래', rate: 1200 }],
-  },
-  // 상장 D-DAY
-  {
-    stockId: 3,
-    stockName: '에이치알테크',
-    scheduleType: 'LISTING',
-    dday: 0,
-    isFavorite: false,
-    listingDate: '2026-03-18',
-    offeringPrice: '45,000원',
-    brokers: ['KB', '신한'],
-    competitionRate: [
-      { brokerName: 'KB', rate: 1540 },
-      { brokerName: '신한', rate: 1520 },
+    ipoId: 2,
+    companyName: '에이치알테크',
+    hopePriceMin: 18000,
+    hopePriceMax: 22000,
+    finalPrice: null,
+    minSubQty: 10,
+    minMarginAmt: 110000,
+    subStartDate: '2026-03-25T00:00:00',
+    subEndDate: '2026-03-26T00:00:00',
+    listingDate: '2026-03-31T00:00:00',
+    refundDate: '2026-03-28T00:00:00',
+    bookmarked: false,
+    brokers: [
+      { brokerName: '미래에셋', brokerAddress: 'https://securities.miraeasset.com', rateType: '실시간 경쟁률', rate: 1200.0 },
     ],
   },
-  // 상장 D-3
+  // 상장 D-DAY (listingDate = 오늘 03-23)
   {
-    stockId: 4,
-    stockName: '그린에너지솔루션',
-    scheduleType: 'LISTING',
-    dday: 3,
-    isFavorite: true,
-    listingDate: '2026-03-21',
-    offeringPrice: '22,000원',
-    brokers: ['NH'],
-    competitionRate: [{ brokerName: 'NH', rate: 1100 }],
+    ipoId: 3,
+    companyName: '에코바이오홀딩스',
+    hopePriceMin: 12000,
+    hopePriceMax: 14000,
+    finalPrice: 13000,
+    minSubQty: 10,
+    minMarginAmt: 65000,
+    subStartDate: '2026-03-18T00:00:00',
+    subEndDate: '2026-03-19T00:00:00',
+    listingDate: '2026-03-23T00:00:00',
+    refundDate: '2026-03-21T00:00:00',
+    bookmarked: false,
+    brokers: [
+      { brokerName: '미래에셋', brokerAddress: 'https://securities.miraeasset.com', rateType: '실시간 경쟁률', rate: 243.5 },
+      { brokerName: '한국투자', brokerAddress: 'https://securities.koreainvestment.com', rateType: '실시간 경쟁률', rate: 187.2 },
+    ],
   },
-  // 환불 D-DAY
+  // 상장 D+3 (listingDate = 03-26)
   {
-    stockId: 5,
-    stockName: '바이오셀렉트',
-    scheduleType: 'REFUND',
-    dday: 0,
-    isFavorite: false,
-    refundDate: '2026-03-18',
-    allotmentResult: '배정완료',
-    brokers: ['NH', '상성'],
+    ipoId: 4,
+    companyName: '그린에너지솔루션',
+    hopePriceMin: 20000,
+    hopePriceMax: 24000,
+    finalPrice: 22000,
+    minSubQty: 10,
+    minMarginAmt: 110000,
+    subStartDate: '2026-03-19T00:00:00',
+    subEndDate: '2026-03-20T00:00:00',
+    listingDate: '2026-03-26T00:00:00',
+    refundDate: '2026-03-24T00:00:00',
+    bookmarked: true,
+    brokers: [
+      { brokerName: 'NH투자', brokerAddress: 'https://nhqv.com', rateType: '실시간 경쟁률', rate: 1100.0 },
+    ],
   },
-  // 환불 D-1
+  // 환불 D-DAY (refundDate = 오늘 03-23)
   {
-    stockId: 6,
-    stockName: '엔터프라이즈플러스',
-    scheduleType: 'REFUND',
-    dday: 1,
-    isFavorite: false,
-    refundDate: '2026-03-19',
-    allotmentResult: '배정완료',
-    brokers: ['NH'],
+    ipoId: 5,
+    companyName: '바이오셀렉트',
+    hopePriceMin: 15000,
+    hopePriceMax: 18000,
+    finalPrice: 16000,
+    minSubQty: 10,
+    minMarginAmt: 80000,
+    subStartDate: '2026-03-17T00:00:00',
+    subEndDate: '2026-03-18T00:00:00',
+    listingDate: '2026-03-24T00:00:00',
+    refundDate: '2026-03-23T00:00:00',
+    bookmarked: false,
+    brokers: [
+      { brokerName: 'NH투자', brokerAddress: 'https://nhqv.com', rateType: '실시간 경쟁률', rate: 850.0 },
+      { brokerName: '삼성증권', brokerAddress: 'https://www.samsungpop.com', rateType: '실시간 경쟁률', rate: 920.0 },
+    ],
   },
 ]
+
+const monthlyExtraIpoDatas: IpoScheduleResult['ipoDatas'] = [
+  {
+    ipoId: 6,
+    companyName: '엔터프라이즈플러스',
+    hopePriceMin: 8000,
+    hopePriceMax: 10000,
+    finalPrice: 9000,
+    minSubQty: 20,
+    minMarginAmt: 90000,
+    subStartDate: '2026-03-04T00:00:00',
+    subEndDate: '2026-03-05T00:00:00',
+    listingDate: '2026-03-11T00:00:00',
+    refundDate: '2026-03-07T00:00:00',
+    bookmarked: false,
+    brokers: [
+      { brokerName: 'KB증권', brokerAddress: '', rateType: '실시간 경쟁률', rate: 532.0 },
+    ],
+  },
+  {
+    ipoId: 7,
+    companyName: '공모테크',
+    hopePriceMin: 22000,
+    hopePriceMax: 26000,
+    finalPrice: 25000,
+    minSubQty: 10,
+    minMarginAmt: 125000,
+    subStartDate: '2026-03-04T00:00:00',
+    subEndDate: '2026-03-05T00:00:00',
+    listingDate: '2026-03-11T00:00:00',
+    refundDate: '2026-03-07T00:00:00',
+    bookmarked: true,
+    brokers: [
+      { brokerName: '신한투자', brokerAddress: '', rateType: '실시간 경쟁률', rate: 1450.0 },
+      { brokerName: 'KB증권', brokerAddress: '', rateType: '실시간 경쟁률', rate: 1380.0 },
+    ],
+  },
+  {
+    ipoId: 8,
+    companyName: '스마트모빌리티',
+    hopePriceMin: 30000,
+    hopePriceMax: 35000,
+    finalPrice: null,
+    minSubQty: 10,
+    minMarginAmt: 175000,
+    subStartDate: '2026-03-14T00:00:00',
+    subEndDate: '2026-03-18T00:00:00',
+    listingDate: '2026-03-25T00:00:00',
+    refundDate: '2026-03-20T00:00:00',
+    bookmarked: false,
+    brokers: [
+      { brokerName: '미래에셋', brokerAddress: '', rateType: '실시간 경쟁률', rate: 890.0 },
+    ],
+  },
+]
+
+// MSW 핸들러용 IpoScheduleResult 형태 목 데이터
+export const mockWeeklySchedules: IpoScheduleResult = {
+  today: '2026-03-23T00:00:00',
+  ipoDatas: weeklyIpoDatas,
+}
+
+export const mockMonthlySchedules: IpoScheduleResult = {
+  today: '2026-03-23T00:00:00',
+  ipoDatas: [...weeklyIpoDatas, ...monthlyExtraIpoDatas],
+}
+
+// ── 포트폴리오 페이지용 mock 데이터 ──
+
+export const mockOwnedIpos: OwnedIpo[] = [
+  {
+    ipoId: 101,
+    companyName: '에이아이봇 (AI Bot)',
+    expectedProfit: 9020,
+    expectedReturnRate: 20,
+    ipoPrice: 11000,
+    currentPrice: 17040,
+    allocatedQty: 2,
+  },
+]
+
+export const mockRealizedIpos: RealizedIpo[] = [
+  {
+    ipoId: 201,
+    companyName: '반도체시스템즈',
+    realizedProfit: 10080,
+    realizedReturnRate: 42,
+    ipoPrice: 12000,
+    sellPrice: 17040,
+    allocatedQty: 2,
+  },
+  {
+    ipoId: 202,
+    companyName: '바이오로직스',
+    realizedProfit: -2500,
+    realizedReturnRate: -5,
+    ipoPrice: 50000,
+    sellPrice: 47500,
+    allocatedQty: 1,
+  },
+]
+
+export const mockMonthlyHistory: MonthlyHistory[] = [
+  { month: 1, participationCount: 2 },
+  { month: 2, participationCount: 3 },
+  { month: 3, participationCount: 5 },
+  { month: 4, participationCount: 3 },
+  { month: 5, participationCount: 4 },
+  { month: 6, participationCount: 1 },
+]
+

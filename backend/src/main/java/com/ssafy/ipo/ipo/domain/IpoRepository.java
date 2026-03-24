@@ -6,8 +6,20 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface IpoRepository extends JpaRepository<Ipo, Integer> {
+
+    @Query("SELECT i FROM Ipo i JOIN FETCH i.company WHERE i.ipoId = :ipoId")
+    Optional<Ipo> findByIdWithCompany(@Param("ipoId") Integer ipoId);
+
+    @Query("""
+        SELECT i FROM Ipo i
+        LEFT JOIN FETCH i.ipoBrokers ib
+        LEFT JOIN FETCH ib.broker
+        WHERE i.ipoId = :ipoId
+    """)
+    Optional<Ipo> findByIdWithBrokers(@Param("ipoId") Integer ipoId);
 
     @Query("""
         SELECT DISTINCT i FROM Ipo i

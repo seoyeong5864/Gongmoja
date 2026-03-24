@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, Check, Pencil } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -72,7 +72,8 @@ interface IpoDetailViewProps {
   defaultTab?: string
 }
 
-export function IpoDetailView({ stockId: _stockId, isLoggedIn, defaultTab }: IpoDetailViewProps) {
+export function IpoDetailView({ stockId, isLoggedIn, defaultTab }: IpoDetailViewProps) {
+  const companyId = parseInt(stockId, 10)
   const router = useRouter()
   const initialTab = (TOP_TABS as readonly string[]).includes(defaultTab ?? '')
     ? (defaultTab as TopTab)
@@ -236,7 +237,7 @@ export function IpoDetailView({ stockId: _stockId, isLoggedIn, defaultTab }: Ipo
             {activeDetailTab === '공모정보' && (
               <div className="flex flex-col gap-3">
                 <div className="rounded-2xl bg-white p-4 shadow-sm">
-                  <div className="mb-3 flex items-center gap-2">
+                  <div className="mb-5 flex items-center gap-2">
                     <div className="h-5 w-1 rounded-full bg-blue-500" />
                     <h3 className="text-sm font-semibold text-slate-800">균등 배정 정보</h3>
                   </div>
@@ -260,7 +261,7 @@ export function IpoDetailView({ stockId: _stockId, isLoggedIn, defaultTab }: Ipo
                 </div>
 
                 <div className="rounded-2xl bg-white p-4 shadow-sm">
-                  <div className="mb-3 flex items-center gap-2">
+                  <div className="mb-5 flex items-center gap-2">
                     <div className="h-5 w-1 rounded-full bg-blue-500" />
                     <h3 className="text-sm font-semibold text-slate-800">주관사 경쟁률</h3>
                   </div>
@@ -317,12 +318,15 @@ export function IpoDetailView({ stockId: _stockId, isLoggedIn, defaultTab }: Ipo
         {/* 커뮤니티 탭 */}
         {activeTopTab === '커뮤니티' && (
           <div className="pb-4">
-            <CommunityTab
-              isLoggedIn={isLoggedIn}
-              stockName={detail.stockName}
-              showComposer={showComposer}
-              onComposerChange={setShowComposer}
-            />
+            <Suspense fallback={<div className="py-8 text-center text-sm text-gray-400">불러오는 중...</div>}>
+              <CommunityTab
+                companyId={companyId}
+                isLoggedIn={isLoggedIn}
+                stockName={detail.stockName}
+                showComposer={showComposer}
+                onComposerChange={setShowComposer}
+              />
+            </Suspense>
           </div>
         )}
       </main>

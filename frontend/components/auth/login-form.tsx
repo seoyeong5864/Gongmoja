@@ -2,14 +2,13 @@
 
 import { useRouter } from 'next/navigation'
 import { X, Gift, PieChart, Bell, MessageSquare } from 'lucide-react'
-
-const KAKAO_AUTH_URL = '/oauth2/authorization/kakao'
+import { BASE_URL } from '@/lib/api-client-browser'
 
 export function LoginForm() {
   const router = useRouter()
 
   function handleKakaoLogin() {
-    window.location.href = KAKAO_AUTH_URL
+    window.location.href = `${BASE_URL}/oauth2/authorization/kakao`
   }
 
   function handleClose() {
@@ -47,9 +46,7 @@ export function LoginForm() {
         </div>
 
         {/* Title */}
-        <h1
-          className="max-w-[280px] text-center text-[28px] font-bold leading-tight tracking-tight text-slate-900"
-        >
+        <h1 className="max-w-[280px] text-center text-[28px] leading-tight font-bold tracking-tight text-slate-900">
           로그인하고 모든 혜택을 누려보세요
         </h1>
       </div>
@@ -108,7 +105,7 @@ export function LoginForm() {
                 <PieChart className="h-5 w-5" style={{ color: '#2563EB' }} />
               </div>
               <span
-                className="text-center text-[11px] font-medium leading-tight"
+                className="text-center text-[11px] leading-tight font-medium"
                 style={{ color: '#0F172A' }}
               >
                 내 포트폴리오
@@ -126,7 +123,7 @@ export function LoginForm() {
                 <Bell className="h-5 w-5" style={{ color: '#DC2626' }} />
               </div>
               <span
-                className="text-center text-[11px] font-medium leading-tight"
+                className="text-center text-[11px] leading-tight font-medium"
                 style={{ color: '#0F172A' }}
               >
                 실시간
@@ -144,7 +141,7 @@ export function LoginForm() {
                 <MessageSquare className="h-5 w-5" style={{ color: '#16A34A' }} />
               </div>
               <span
-                className="text-center text-[11px] font-medium leading-tight"
+                className="text-center text-[11px] leading-tight font-medium"
                 style={{ color: '#0F172A' }}
               >
                 커뮤니티
