@@ -1,0 +1,14 @@
+export const portfolioKeys = {
+  all: ['portfolio'] as const,
+  report: () => [...portfolioKeys.all, 'report'] as const,
+  owned: () => [...portfolioKeys.all, 'owned'] as const,
+  realized: () => [...portfolioKeys.all, 'realized'] as const,
+  history: () => [...portfolioKeys.all, 'history'] as const,
+}
+
+export const ipoKeys = {
+  all: ['ipo'] as const,
+  weekly: () => [...ipoKeys.all, 'weekly'] as const,
+  monthly: (year: number, month: number) => [...ipoKeys.all, 'monthly', year, month] as const,
+  detail: (id: number) => [...ipoKeys.all, 'detail', id] as const,
+}

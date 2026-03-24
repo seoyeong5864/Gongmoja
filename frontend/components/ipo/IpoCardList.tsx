@@ -4,9 +4,22 @@ import { useMemo, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { IpoCard } from '@/components/ipo/IpoCard'
 import { SubscriptionDdayCard } from '@/components/ipo/SubscriptionDdayCard'
-import { useWeeklyIpo } from '@/hooks/queries/useIpoQueries'
-import { deriveScheduleType, calcDday } from '@/lib/utils/format'
-import type { FilterType } from '@/types/ipo'
+import { useWeeklyIpo, useToggleBookmark } from '@/hooks/queries/useIpoQueries'
+import { deriveScheduleType } from '@/lib/utils/format'
+import type { FilterType, IpoItem } from '@/types/ipo'
+
+// 서버 today 기준으로 해당 아이템의 대표 이벤트 날짜 반환
+// 우선순위: 진행 중 청약 > 당일 상장/환불 > 가장 가까운 미래 이벤트
+function getEventDate(item: IpoItem, today: string): string {
+  const t = today.slice(0, 10)
+  if (item.subStartDate.slice(0, 10) <= t && t <= item.subEndDate.slice(0, 10)) return today
+  if (t === item.listingDate.slice(0, 10)) return item.listingDate
+  if (t === item.refundDate.slice(0, 10)) return item.refundDate
+  const upcoming = [item.subStartDate, item.listingDate, item.refundDate]
+    .filter((d) => d.slice(0, 10) >= t)
+    .sort()
+  return upcoming[0] ?? item.subStartDate
+}
 
 interface Props {
   isLoggedIn: boolean
@@ -19,7 +32,8 @@ export function IpoCardList({ isLoggedIn }: Props) {
   const items = useMemo(() => {
     if (!serverToday) return data?.items ?? []
     return (data?.items ?? []).filter((item) => {
-      const type = deriveScheduleType(item)
+      const eventDate = getEventDate(item, serverToday)
+      const type = deriveScheduleType(item, eventDate)
       const relevantDate =
         type === 'LISTING'
           ? item.listingDate.slice(0, 10)
@@ -31,18 +45,10 @@ export function IpoCardList({ isLoggedIn }: Props) {
   }, [data?.items, serverToday])
 
   const [filter, setFilter] = useState<FilterType>('전체')
-  const [favorites, setFavorites] = useState<Set<number>>(
-    () => new Set(items.filter((s) => s.bookmarked).map((s) => s.ipoId))
-  )
+  const { mutate: toggleBookmark } = useToggleBookmark()
 
   const toggleFavorite = (ipoId: number) => {
-    setFavorites((prev) => {
-      const next = new Set(prev)
-      if (next.has(ipoId)) next.delete(ipoId)
-      else next.add(ipoId)
-      return next
-    })
-    // TODO: POST /api/ipo/{ipoId}/bookmark
+    toggleBookmark(ipoId)
   }
 
   const tabs: FilterType[] = isLoggedIn
@@ -52,9 +58,10 @@ export function IpoCardList({ isLoggedIn }: Props) {
   const ddaySubscriptions = useMemo(
     () =>
       items.filter((s) => {
-        const type = deriveScheduleType(s)
-        const dday = calcDday(s.currentDate, serverToday)
-        return type === 'SUBSCRIPTION' && dday === 0
+        if (!serverToday) return false
+        const eventDate = getEventDate(s, serverToday)
+        const type = deriveScheduleType(s, eventDate)
+        return type === 'SUBSCRIPTION' && eventDate.slice(0, 10) === serverToday
       }),
     [items, serverToday]
   )
@@ -62,27 +69,30 @@ export function IpoCardList({ isLoggedIn }: Props) {
   const nonDdaySchedules = useMemo(
     () =>
       items.filter((s) => {
-        const type = deriveScheduleType(s)
-        const dday = calcDday(s.currentDate, serverToday)
-        return !(type === 'SUBSCRIPTION' && dday === 0)
+        if (!serverToday) return true
+        const eventDate = getEventDate(s, serverToday)
+        const type = deriveScheduleType(s, eventDate)
+        return !(type === 'SUBSCRIPTION' && eventDate.slice(0, 10) === serverToday)
       }),
     [items, serverToday]
   )
 
   const filtered = useMemo(() => {
+    const getType = (s: IpoItem) =>
+      deriveScheduleType(s, getEventDate(s, serverToday ?? s.subStartDate))
     switch (filter) {
       case '청약':
-        return nonDdaySchedules.filter((s) => deriveScheduleType(s) === 'SUBSCRIPTION')
+        return nonDdaySchedules.filter((s) => getType(s) === 'SUBSCRIPTION')
       case '상장':
-        return nonDdaySchedules.filter((s) => deriveScheduleType(s) === 'LISTING')
+        return nonDdaySchedules.filter((s) => getType(s) === 'LISTING')
       case '환불':
-        return nonDdaySchedules.filter((s) => deriveScheduleType(s) === 'REFUND')
+        return nonDdaySchedules.filter((s) => getType(s) === 'REFUND')
       case '즐겨찾기':
-        return nonDdaySchedules.filter((s) => favorites.has(s.ipoId))
+        return nonDdaySchedules.filter((s) => s.bookmarked)
       default:
         return nonDdaySchedules
     }
-  }, [nonDdaySchedules, filter, favorites])
+  }, [nonDdaySchedules, filter, serverToday])
 
   const totalCount = ddaySubscriptions.length + filtered.length
 
@@ -95,8 +105,7 @@ export function IpoCardList({ isLoggedIn }: Props) {
             <SubscriptionDdayCard
               key={item.ipoId}
               item={item}
-              today={serverToday}
-              isFavorite={favorites.has(item.ipoId)}
+              isFavorite={item.bookmarked}
               onToggleFavorite={toggleFavorite}
             />
           ))}
@@ -135,8 +144,9 @@ export function IpoCardList({ isLoggedIn }: Props) {
             <IpoCard
               key={item.ipoId}
               item={item}
+              eventDate={getEventDate(item, serverToday ?? item.subStartDate)}
               today={serverToday}
-              isFavorite={favorites.has(item.ipoId)}
+              isFavorite={item.bookmarked}
               onToggleFavorite={toggleFavorite}
             />
           ))}

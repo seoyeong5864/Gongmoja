@@ -14,14 +14,15 @@ import type { IpoItem, ScheduleType } from '@/types/ipo'
 
 interface Props {
   item: IpoItem
+  eventDate: string  // 이 카드가 나타내는 날짜 (SUBSCRIPTION이면 today or subStartDate, LISTING이면 listingDate, REFUND이면 refundDate)
   today?: string
   isFavorite: boolean
   onToggleFavorite: (ipoId: number) => void
 }
 
-export function IpoCard({ item, today, isFavorite, onToggleFavorite }: Props) {
-  const scheduleType = deriveScheduleType(item)
-  const dday = calcDday(item.currentDate, today)
+export function IpoCard({ item, eventDate, today, isFavorite, onToggleFavorite }: Props) {
+  const scheduleType = deriveScheduleType(item, eventDate)
+  const dday = calcDday(eventDate, today)
   const isToday = dday === 0
 
   const starButton = (

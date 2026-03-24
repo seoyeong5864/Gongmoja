@@ -3,6 +3,7 @@ import type { IpoItem, ScheduleType } from '@/types/ipo'
 export interface CalendarEvent {
   item: IpoItem
   type: ScheduleType
+  date: string  // 이벤트가 속한 캘린더 날짜 "YYYY-MM-DD"
 }
 
 export function toDateStr(date: Date): string {
@@ -18,7 +19,6 @@ export function toDateStr(date: Date): string {
  * - 청약: subStartDate ~ subEndDate 전체 기간
  * - 상장: listingDate 당일
  * - 환불: refundDate 당일
- * - 각 이벤트 item에 해당 날짜를 currentDate로 주입
  */
 export function buildEventMap(items: IpoItem[]): Record<string, CalendarEvent[]> {
   const eventMap: Record<string, CalendarEvent[]> = {}
@@ -29,10 +29,7 @@ export function buildEventMap(items: IpoItem[]): Record<string, CalendarEvent[]>
       (e) => e.item.ipoId === item.ipoId && e.type === type
     )
     if (!isDuplicate) {
-      eventMap[dateStr].push({
-        item: { ...item, currentDate: `${dateStr}T00:00:00` },
-        type,
-      })
+      eventMap[dateStr].push({ item, type, date: dateStr })
     }
   }
 

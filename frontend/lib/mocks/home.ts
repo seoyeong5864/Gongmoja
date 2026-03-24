@@ -3,12 +3,11 @@ import type { PortfolioReport, OwnedIpo, RealizedIpo, MonthlyHistory } from '@/t
 
 export const mockPortfolio: PortfolioReport = {
   totalProfit: 420000,
-  cumulativeReturn: 17.9,
-  totalParticipation: 17,
+  totalProfitRate: 17.9,
+  totalParticipationCount: 17,
   winRate: 71,
 }
 
-// currentDate 없는 raw 아이템 배열 (API 응답 형태)
 const weeklyIpoDatas: IpoScheduleResult['ipoDatas'] = [
   // 청약 D-DAY (subEndDate = 오늘 03-23)
   {

@@ -1,6 +1,10 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
+import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
+import { getQueryClient } from '@/lib/get-query-client'
+import { portfolioKeys } from '@/lib/query-keys'
+import { getPortfolioReport, getOwnedIpos, getRealizedIpos, getMonthlyHistory } from '@/lib/api/portfolio'
 import { PortfolioSummary } from '@/components/portfolio/PortfolioSummary'
 import { OwnedIpoList } from '@/components/portfolio/OwnedIpoList'
 import { RealizedIpoList } from '@/components/portfolio/RealizedIpoList'
@@ -18,24 +22,34 @@ export default async function MyPage() {
     redirect('/login')
   }
 
+  const queryClient = getQueryClient()
+  await Promise.all([
+    queryClient.prefetchQuery({ queryKey: portfolioKeys.report(), queryFn: getPortfolioReport }),
+    queryClient.prefetchQuery({ queryKey: portfolioKeys.owned(), queryFn: getOwnedIpos }),
+    queryClient.prefetchQuery({ queryKey: portfolioKeys.realized(), queryFn: getRealizedIpos }),
+    queryClient.prefetchQuery({ queryKey: portfolioKeys.history(), queryFn: getMonthlyHistory }),
+  ])
+
   return (
-    <div className="flex flex-col pb-4">
-      <Suspense fallback={<SummarySkeleton />}>
-        <PortfolioSummary />
-      </Suspense>
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <div className="flex flex-col pb-4">
+        <Suspense fallback={<SummarySkeleton />}>
+          <PortfolioSummary />
+        </Suspense>
 
-      <Suspense fallback={<ListSkeleton title="보유 중인 공모 청약" />}>
-        <OwnedIpoList />
-      </Suspense>
+        <Suspense fallback={<ListSkeleton title="보유 중인 공모 청약" />}>
+          <OwnedIpoList />
+        </Suspense>
 
-      <Suspense fallback={<ListSkeleton title="실현 완료된 공모 청약" />}>
-        <RealizedIpoList />
-      </Suspense>
+        <Suspense fallback={<ListSkeleton title="실현 완료된 공모 청약" />}>
+          <RealizedIpoList />
+        </Suspense>
 
-      <Suspense fallback={<ChartSkeleton />}>
-        <MonthlyChart />
-      </Suspense>
-    </div>
+        <Suspense fallback={<ChartSkeleton />}>
+          <MonthlyChart />
+        </Suspense>
+      </div>
+    </HydrationBoundary>
   )
 }
 
