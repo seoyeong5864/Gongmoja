@@ -72,7 +72,8 @@ interface IpoDetailViewProps {
   defaultTab?: string
 }
 
-export function IpoDetailView({ stockId: _stockId, isLoggedIn, defaultTab }: IpoDetailViewProps) {
+export function IpoDetailView({ stockId, isLoggedIn, defaultTab }: IpoDetailViewProps) {
+  const companyId = parseInt(stockId, 10)
   const router = useRouter()
   const initialTab = (TOP_TABS as readonly string[]).includes(defaultTab ?? '')
     ? (defaultTab as TopTab)
@@ -318,6 +319,7 @@ export function IpoDetailView({ stockId: _stockId, isLoggedIn, defaultTab }: Ipo
         {activeTopTab === '커뮤니티' && (
           <div className="pb-4">
             <CommunityTab
+              companyId={companyId}
               isLoggedIn={isLoggedIn}
               stockName={detail.stockName}
               showComposer={showComposer}

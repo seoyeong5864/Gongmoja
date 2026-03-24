@@ -1,11 +1,7 @@
-const API_BASE_URL = '/api'
+export const BASE_URL = process.env.NEXT_PUBLIC_API_URL || ''
 
 class ApiBrowserClient {
   private async handleResponse<T>(res: Response): Promise<T> {
-    if (res.status === 401) {
-      window.location.href = '/login'
-      throw new Error('Unauthorized')
-    }
     if (res.status === 403) {
       throw new Error('Access denied')
     }
@@ -17,14 +13,14 @@ class ApiBrowserClient {
   }
 
   async get<T>(path: string): Promise<T> {
-    const res = await fetch(`${API_BASE_URL}${path}`, {
+    const res = await fetch(`${BASE_URL}${path}`, {
       credentials: 'include',
     })
     return this.handleResponse<T>(res)
   }
 
   async post<T>(path: string, data: unknown): Promise<T> {
-    const res = await fetch(`${API_BASE_URL}${path}`, {
+    const res = await fetch(`${BASE_URL}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
@@ -34,7 +30,7 @@ class ApiBrowserClient {
   }
 
   async put<T>(path: string, data: unknown): Promise<T> {
-    const res = await fetch(`${API_BASE_URL}${path}`, {
+    const res = await fetch(`${BASE_URL}${path}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
@@ -44,7 +40,7 @@ class ApiBrowserClient {
   }
 
   async patch<T>(path: string, data: unknown): Promise<T> {
-    const res = await fetch(`${API_BASE_URL}${path}`, {
+    const res = await fetch(`${BASE_URL}${path}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
@@ -54,7 +50,7 @@ class ApiBrowserClient {
   }
 
   async delete<T>(path: string): Promise<T> {
-    const res = await fetch(`${API_BASE_URL}${path}`, {
+    const res = await fetch(`${BASE_URL}${path}`, {
       method: 'DELETE',
       credentials: 'include',
     })

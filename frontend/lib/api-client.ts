@@ -1,5 +1,4 @@
 import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
 
 const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:8080'
 
@@ -15,9 +14,6 @@ class ApiClient {
   }
 
   private async handleResponse<T>(response: Response): Promise<T> {
-    if (response.status === 401) {
-      redirect('/login')
-    }
     if (response.status === 403) {
       throw new Error('Access denied')
     }

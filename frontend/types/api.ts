@@ -7,6 +7,13 @@ export interface PageResponse<T> {
   hasNext: boolean
 }
 
+export interface SpringApiResponse<T> {
+  isSuccess: boolean
+  code: string
+  message: string
+  result: T
+}
+
 export interface ApiError {
   message: string
   status: number
