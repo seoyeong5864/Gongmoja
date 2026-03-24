@@ -1,11 +1,15 @@
 import asyncio
-from datetime import datetime, timedelta
+from datetime import date, timedelta
 
-from app.core.database import get_db
+from app.core.database import async_session_factory
 from app.scheduler.celery_app import celery_app
 from app.services.crawler import crawl_38com as _crawl_38com
 from app.services.dart_client import enrich_and_save_ipo_from_dart as _enrich_and_save_ipo_from_dart
-from app.services.ipo_service import save_ipos_to_db as _save_ipos_to_db
+from app.services.ipo_service import (
+    save_ipos_to_db as _save_ipos_to_db,
+    enrich_ipo_putback_option as _enrich_ipo_putback_option,
+    enrich_ipo_brokers_from_dart as _enrich_ipo_brokers_from_dart,
+)
 from app.services.kis_client import collect_and_save_kis_ipo as _collect_and_save_kis_ipo
 
 
@@ -32,20 +36,38 @@ def enrich_ipo_from_dart_task(self, only_null: bool = True, delay_sec: float = 0
         return {"status": "error", "message": str(e)}
 
 
+@celery_app.task(bind=True)
+def enrich_putback_option_task(self):
+    """DART API를 통한 환매청구권 여부 보강 배치 (put_back_option이 NULL인 IPO 대상)"""
+    try:
+        return _enrich_ipo_putback_option()
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+@celery_app.task(bind=True)
+def enrich_ipo_brokers_task(self):
+    """DART API를 통한 주관 증권사(ipo_broker) 보강 배치 (브로커 미보유 IPO 대상)"""
+    try:
+        return _enrich_ipo_brokers_from_dart()
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
 async def _run_crawl_38com():
     """38커뮤니케이션 크롤링 및 DB 저장을 위한 비동기 래퍼"""
-    today = datetime.utcnow()
-    # 상장일 기준 오늘부터 30일 후까지 미래 데이터 중심 수집 (과거 데이터는 초기 시드로 존재)
-    start_dt = today.strftime("%Y-%m-%d")
-    end_dt = (today + timedelta(days=30)).strftime("%Y-%m-%d")
+    today = date.today()
+    # 최근 상장 완료 IPO 상태 업데이트(-30일) + 향후 예정 IPO 수집(+30일)
+    start_dt = today - timedelta(days=30)
+    end_dt = today + timedelta(days=30)
 
-    raw_ipos = await _crawl_38com(listing_start=start_dt, listing_end=end_dt, delay_sec=0.2)
+    raw_ipos = _crawl_38com(listing_start=start_dt, listing_end=end_dt, delay_sec=0.2)
     if not raw_ipos:
         return {"status": "ok", "message": "No data found in range", "count": 0}
 
-    async for db in get_db():
-        count = await _save_ipos_to_db(db, raw_ipos)
-        return {"status": "ok", "message": f"Crawled and saved {count} items", "count": count}
+    async with async_session_factory() as db:
+        await _save_ipos_to_db(db, raw_ipos)
+    return {"status": "ok", "message": f"Crawled and saved {len(raw_ipos)} items", "count": len(raw_ipos)}
 
 
 @celery_app.task(bind=True)

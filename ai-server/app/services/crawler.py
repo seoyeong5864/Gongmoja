@@ -24,6 +24,7 @@ LIST_PAGES = {
     "df_schedule":  "/html/fund/index.htm?o=r",   # 수요예측 일정
     "df_result":    "/html/fund/index.htm?o=r1",  # 수요예측 결과
     "sub_schedule": "/html/fund/index.htm?o=k",   # 공모주 청약 일정
+    "new_listing":  "/html/fund/index.htm?o=nw",  # 신규상장 (히스토리)
 }
 
 HEADERS = {
@@ -89,10 +90,9 @@ class RawIpoData:
     old_share_ratio: Optional[float] = None
     status: Optional[str] = None
 
-    underwriters: List["broker"] = field(default_factory=list)
-    finances: List["finance"] = field(default_factory=list)
-
-    # 재무 {연도: {revenue, op_profit, net_income}}
+    # {증권사명: 배정주식수}
+    underwriters: dict[str, int] = field(default_factory=dict)
+    # {연도: {revenue, op_profit, net_income}}
     finances: dict[int, dict[str, int]] = field(default_factory=dict)
 
 
@@ -115,12 +115,14 @@ def _get(url: str, retries: int = 3, delay: float = 1.0) -> BeautifulSoup | None
 
 
 def _parse_int(text: str) -> Optional[int]:
-    """문자열에서 첫 번째로 등장하는 연속된 숫자(콤마 포함)를 추출하여 int로 반환."""
-    m = re.search(r"[\d,]+", text)
+    """문자열에서 첫 번째로 등장하는 연속된 숫자(콤마 포함)를 추출하여 int로 반환. 음수 기호(-, △)도 반영함."""
+    m = re.search(r"([-△]?)\s*([\d,]+)", text)
     if m:
-        cleaned = m.group().replace(",", "")
+        sign = m.group(1)
+        cleaned = m.group(2).replace(",", "")
         if cleaned and len(cleaned) <= 15:  # 빈 문자열 및 너무 긴 숫자 제외
-            return int(cleaned)
+            val = int(cleaned)
+            return -val if sign in ("-", "△") else val
     return None
 
 
@@ -132,7 +134,10 @@ def _parse_float(text: str) -> Optional[float]:
 def _parse_date(text: str) -> Optional[datetime]:
     m = re.search(r"(\d{4})[.\-/](\d{2})[.\-/](\d{2})", text.strip())
     if m:
-        return datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        try:
+            return datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        except ValueError:
+            return None
     return None
 
 
@@ -157,46 +162,65 @@ def _collect_nos_from_list_page(
     url: str,
     start_dt: date,
     end_dt: date,
-    max_pages: int = 2,
+    max_pages: int = 5,
 ) -> dict[str, str]:
     """
     목록 페이지를 순회하여 범위 내 종목의 {no: 기업명} 딕셔너리를 수집한다.
-    링크 텍스트에 날짜가 없으면 상세 페이지로 진입해 확인하지 않고 일단 포함한다.
+    테이블에서 날짜를 확인하여 범위를 벗어나면 즉시 중단한다.
     """
     result: dict[str, str] = {}
-    BASE_FUND = "38.co.kr/html/fund"
+    stop_fetching = False
 
     for page_num in range(1, max_pages + 1):
+        if stop_fetching:
+            break
+            
         paged_url = f"{BASE_URL}{url}&page={page_num}"
         soup = _get(paged_url)
         if soup is None:
             break
 
-        # 목록의 각 링크에서 no= 파라미터를 추출
-        # 유효 패턴: ./?o=v&no=XXXX 또는 /html/fund/?o=v&no=XXXX
         found_in_page = 0
-        anchors = soup.find_all("a", href=True)
-        for a in anchors:
+        # 테이블 행(tr) 단위로 접근하여 날짜 정보를 확인
+        for tr in soup.find_all("tr"):
+            tds = tr.find_all("td")
+            if len(tds) < 2:
+                continue
+                
+            # 날짜 컬럼 탐색 (보통 2번째 td)
+            row_date = None
+            for td in tds[:3]: # 앞쪽 3개 셀 중 날짜 형식 탐색
+                txt = td.get_text(strip=True)
+                dt = _parse_date(txt)
+                if dt:
+                    row_date = dt.date()
+                    break
+            
+            # 날짜가 있고 시작일보다 이전이면 중단
+            if row_date and row_date < start_dt:
+                # 결과나 상장일 리스트는 내림차순이므로 중단이 타당함
+                if page_key in ("df_result", "new_listing", "sub_schedule"):
+                    stop_fetching = True
+                    break
+                else:
+                    continue # 일정 페이지 등에서는 개별 스킵
+
+            # 링크 찾기
+            a = tr.find("a", href=True)
+            if not a:
+                continue
+                
             href = a["href"]
-            # fund/ 경로의 상세 보기 링크만 수집
             if "o=v" not in href:
                 continue
-            # board/, ipo/, news/ 등의 다른 경로는 제외
             if any(bad in href for bad in ["/html/board/", "/html/ipo/", "/html/news/", "code="]):
-                continue
-            # 절대 URL일 경우 html/fund가 포함되어야 함
-            if href.startswith("http") and "html/fund" not in href:
                 continue
 
             no_match = re.search(r"no=(\d+)", href)
             if not no_match:
                 continue
             no = no_match.group(1)
-
-            # 뉴스/게시판 no는 매우 크다 (> 10000) → 제외
-            if int(no) > 9999:
-                continue
-            if no in result:
+            if int(no) > 9999 or no in result:
                 continue
 
             company_name = a.get_text(strip=True)
@@ -208,11 +232,9 @@ def _collect_nos_from_list_page(
             result[no] = company_name
             found_in_page += 1
 
-        logger.info(f"[38com][{page_key}] page {page_num}: {found_in_page}건 추가 (누적 {len(result)}건)")
-
+        logger.info(f"[38com][{page_key}] page {page_num}: {found_in_page}건 추출 (누적 {len(result)}건)")
         if found_in_page == 0:
             break
-
         time.sleep(0.3)
 
     return result
@@ -383,6 +405,13 @@ def _parse_detail_page(no: str, company_name_hint: str = "") -> Optional[RawIpoD
                     data.inst_part_cnt = _parse_int(val)
                     i += 2
 
+                elif "환매청구권" in label or "환매청구" in label:
+                    text = val.replace(" ", "")
+                    # '있음', '부여', 'Y' 등이 포함되어 있으면 True
+                    if any(k in text for k in ["있음", "부여", "Y", "적용"]):
+                        data.put_back_option = "Y" # RawIpoData에서는 str로 저장하고 나중에 bool로 변환
+                    elif any(k in text for k in ["없음", "미부여", "N", "미적용"]):
+                        data.put_back_option = "N"
                     i += 2
 
                 else:
@@ -521,10 +550,9 @@ def _parse_underwriters(soup: BeautifulSoup) -> dict[str, int]:
 
 
 def _parse_finance_section(soup: BeautifulSoup) -> dict[int, dict[str, int]]:
-    """재무 현황 테이블에서 연도별 {revenue, op_profit, net_income} 추출."""
-    finances: dict[int, dict[str, int]] = {}
-
+    """38커뮤니케이션 상세 페이지의 재무현황 섹션을 파싱한다."""
     FIELD_MAP = {"매출액": "revenue", "영업이익": "op_profit", "당기순이익": "net_income"}
+    finances = {}
 
     for table in soup.find_all("table"):
         tbl_text = table.get_text()
@@ -535,17 +563,28 @@ def _parse_finance_section(soup: BeautifulSoup) -> dict[int, dict[str, int]]:
         if not rows:
             continue
 
-        # 연도 추출 (앞 3행 스캔)
-        years: list[int] = []
+        # 연도와 해당 컬럼 인덱스 매핑 (가장 첫 번째로 연도들이 여러 개 등장하는 헤더 행 탐색)
+        year_headers: list[tuple[int, int]] = []
         for row in rows[:3]:
-            for cell in row.find_all(["th", "td"]):
-                m = re.search(r"(20\d{2})", cell.get_text())
+            cells = row.find_all(["th", "td"])
+            found = []
+            for c_idx, cell in enumerate(cells):
+                cell_text = cell.get_text()
+                # '분기'나 '반기' 데이터는 1년 전체 실적이 아니므로 수집 제외 (매출액 왜곡 방지)
+                if "분기" in cell_text or "반기" in cell_text:
+                    continue
+                m = re.search(r"(20\d{2})", cell_text)
                 if m:
-                    yr = int(m.group(1))
-                    if yr not in years:
-                        years.append(yr)
-        if not years:
+                    found.append((c_idx, int(m.group(1))))
+            if len(found) >= 2:
+                year_headers = found
+                break
+                
+        if not year_headers:
             continue
+            
+        # 최신 연도 기준으로 내림차순 정렬 후 최대 3개년만 추림
+        year_headers = sorted(year_headers, key=lambda x: x[1], reverse=True)[:3]
 
         for row in rows:
             cells = row.find_all(["th", "td"])
@@ -556,17 +595,21 @@ def _parse_finance_section(soup: BeautifulSoup) -> dict[int, dict[str, int]]:
             if not field_name:
                 continue
 
-            values = [c.get_text(strip=True) for c in cells[1:]]
-            for i, yr in enumerate(years):
-                if i >= len(values):
-                    break
-                val_text = values[i]
-                num = 0
-                if "적자" not in val_text and val_text not in ("", "-"):
-                    num = _parse_int(val_text) or 0
-                if yr not in finances:
-                    finances[yr] = {"revenue": 0, "op_profit": 0, "net_income": 0}
-                finances[yr][field_name] = num
+            for col_idx, yr in year_headers:
+                if col_idx < len(cells):
+                    val_text = cells[col_idx].get_text(strip=True)
+                    num = 0
+                    if "적자" not in val_text and val_text not in ("", "-"):
+                        num = _parse_int(val_text) or 0
+                    if yr not in finances:
+                        finances[yr] = {"revenue": 0, "op_profit": 0, "net_income": 0}
+                    finances[yr][field_name] = num
+
+    # 연도값이 매출액으로 파싱되는 38com 테이블 구조 버그 방어
+    # (예: base_year=2024인데 revenue=2024로 저장되는 케이스)
+    for yr in finances:
+        if finances[yr].get("revenue") == yr:
+            finances[yr]["revenue"] = 0
 
     return finances
 
@@ -578,6 +621,7 @@ def crawl_38com(
     listing_start: date | None = None,
     listing_end: date | None = None,
     delay_sec: float = 0.8,
+    max_pages: int = 20,
 ) -> list[RawIpoData]:
     """
     38커뮤니케이션에서 IPO 데이터를 수집한다.
@@ -586,6 +630,7 @@ def crawl_38com(
         listing_start: 상장일 범위 시작 (기본: 오늘 - 2개월)
         listing_end:   상장일 범위 종료 (기본: 오늘 + 1개월)
         delay_sec:     요청 간 딜레이(초)
+        max_pages:     최대 수집 페이지 수
 
     Returns:
         RawIpoData 목록
@@ -613,7 +658,7 @@ def crawl_38com(
     all_nos: dict[str, str] = {}
     for key, path in LIST_PAGES.items():
         page_url = f"{BASE_URL}{path}"
-        nos_map = _collect_nos_from_list_page(key, path, listing_start, listing_end)
+        nos_map = _collect_nos_from_list_page(key, path, listing_start, listing_end, max_pages=max_pages)
         logger.info(f"[38com][{key}] {len(nos_map)}건 수집")
         all_nos.update(nos_map)
         time.sleep(delay_sec)
@@ -628,15 +673,98 @@ def crawl_38com(
         if raw is None:
             continue
 
-        # 상장일 기준 필터
-        if raw.listing_dt and not _is_in_range(raw.listing_dt, listing_start, listing_end):
-            logger.debug(
-                f"[38com] 범위 외 제외: {raw.company_name} ({raw.listing_dt.date()})"
-            )
-            continue
+        # 상장일 기준 필터 (과거 데이터 도달 시 조기 종료)
+        if raw.listing_dt:
+            if raw.listing_dt.date() < listing_start:
+                logger.info(f"[38com] 수집 범위(과거) 도달로 중단: {raw.listing_dt.date()}")
+                break
+            if not _is_in_range(raw.listing_dt, listing_start, listing_end):
+                logger.debug(f"[38com] 범위 외 제외: {raw.company_name} ({raw.listing_dt.date()})")
+                continue
 
         results.append(raw)
         time.sleep(delay_sec)
 
     logger.info(f"[38com] 최종 수집 완료: {len(results)}건")
+    return results
+
+
+def crawl_new_listings_prices(
+    start_dt: date,
+    end_dt: date,
+    max_pages: int = 10,
+) -> list[dict[str, Any]]:
+    """
+    38커뮤니케이션 '신규상장' 페이지 (?o=nw)에서 시초가와 첫날종가를 수집한다.
+    
+    Args:
+        start_dt: 수집 시작 상장일
+        end_dt: 수집 종료 상장일
+        max_pages: 최대 스캔 페이지
+    
+    Returns:
+        [{company_name, listing_dt, initial_open, initial_close}, ...]
+    """
+    results = []
+    url_path = LIST_PAGES["new_listing"]
+    
+    for page_num in range(1, max_pages + 1):
+        paged_url = f"{BASE_URL}{url_path}&page={page_num}"
+        soup = _get(paged_url)
+        if soup is None:
+            break
+            
+        found_in_page = 0
+        table = soup.find("table", summary="신규상장")
+        if not table:
+            # summary가 없을 경우 텍스트로 탐색
+            for t in soup.find_all("table"):
+                if "신규상장일" in t.get_text():
+                    table = t
+                    break
+        
+        if not table:
+            break
+            
+        rows = table.find_all("tr")
+        for tr in rows:
+            tds = tr.find_all("td")
+            if len(tds) < 8: # 기업명, 신규상장일, 현재가, 전일비, 시초가, 첫날종가 등
+                continue
+            
+            # 0: 기업명, 1: 신규상장일, 4: 공모가, 6: 시초가, 8: 첫날종가
+            name_text = tds[0].get_text(strip=True)
+            # 날짜 접두사 제거
+            company_name = re.sub(r"^\d{2}/\d{2}\s+", "", name_text).strip()
+            if not company_name or company_name == "기업명":
+                continue
+                
+            listing_dt = _parse_date(tds[1].get_text(strip=True))
+            if not listing_dt:
+                continue
+                
+            l_date = listing_dt.date()
+            if l_date < start_dt:
+                # 상장일 내림차순이므로 더 이상 과거는 보지 않음
+                return results
+            
+            if l_date > end_dt:
+                continue
+                
+            initial_open = _parse_int(tds[6].get_text(strip=True))
+            initial_close = _parse_int(tds[8].get_text(strip=True)) 
+            
+            results.append({
+                "company_name": company_name,
+                "listing_dt": listing_dt,
+                "initial_open": initial_open,
+                "initial_close": initial_close
+            })
+            found_in_page += 1
+            
+        logger.info(f"[38com][prices] page {page_num}: {found_in_page}건 추출 (누적 {len(results)}건)")
+        if found_in_page == 0:
+            break
+        time.sleep(0.3)
+        
     return results

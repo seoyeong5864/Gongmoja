@@ -11,7 +11,7 @@ from tenacity import retry, stop_after_attempt, wait_exponential
 
 from app.core.config import settings
 from app.core.database import get_sync_session
-from app.models.db_models import Company, Ipo, IpoStatus
+from app.models.db_models import Broker, Company, Ipo, IpoBroker, IpoStatus
 
 CHUNK_SIZE = 100
 KIS_TOKEN_CACHE_KEY = "kis:token"
@@ -137,6 +137,13 @@ def _map_item_to_ipo_row(item: dict[str, Any]) -> dict[str, Any]:
     min_sub_qty = _parse_int(g("min_sbsc_cnt", "min_sub_qty"))
     min_margin_amt = _parse_int(g("sbsc_limit_amt", "min_margin_amt"))
 
+    lead_mgr_raw = g("lead_mgr")
+    lead_mgrs = (
+        [n.strip() for n in str(lead_mgr_raw).split(",") if n.strip()]
+        if lead_mgr_raw
+        else []
+    )
+
     return {
         "stock_code": stock_code,
         "company_name": company_name,
@@ -160,6 +167,7 @@ def _map_item_to_ipo_row(item: dict[str, Any]) -> dict[str, Any]:
         "pledge_rate": _parse_float(g("pledge_rate", "pledge_rt")),
         "circulating_rate": _parse_float(g("circulating_rate", "circulating_rt")),
         "old_share_ratio": _parse_float(g("old_share_ratio", "old_share_rt")),
+        "lead_mgrs": lead_mgrs,
     }
 
 
@@ -276,6 +284,74 @@ def fetch_pub_offer(token: str) -> list[dict[str, Any]]:
     return rows
 
 
+@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10))
+def fetch_daily_price(token: str, stock_code: str, target_date: datetime) -> dict[str, int] | None:
+    """
+    TR FHKST01010400(국내주식 일별 시세 조회)를 사용하여 특정 날짜의 시가, 고가, 종가 조회.
+    코스피(J), 코스닥(Q) 둘 다 시도.
+    """
+    url = f"{settings.KIS_BASE_URL.rstrip('/')}/uapi/domestic-stock/v1/quotations/inquire-daily-itemchartprice"
+    date_str = target_date.strftime("%Y%m%d")
+    
+    # FHKST01010400는 'J' 코드로 대부분의 국내 주식(코스피/코스닥) 조회 가능
+    mrkt_div = "J"
+    # KIS API (Domestic Stock Daily Historical) - FHKST03010100
+    headers = {
+        "Content-Type": "application/json; charset=utf-8",
+        "Authorization": f"Bearer {token}",
+        "appkey": settings.KIS_APP_KEY,
+        "appsecret": settings.KIS_APP_SECRET,
+        "tr_id": "FHKST03010100", # Historical TR
+        "custtype": "P",
+    }
+    
+    # 상장일 당일 조회를 위해 시작/종료일을 상장일로 설정
+    # FHKST03010100은 특정 기간의 데이터를 묶어서 반환하므로 범위를 좁히는 것이 유리
+    params = {
+        "FID_COND_MRKT_DIV_CODE": mrkt_div,
+        "FID_INPUT_ISCD": stock_code,
+        "FID_INPUT_DATE_1": date_str,
+        "FID_INPUT_DATE_2": date_str,
+        "FID_PERIOD_DIV_CODE": "D",
+        "FID_ORG_ADJ_PRC": "0",
+    }
+    
+    try:
+        url = f"{settings.KIS_BASE_URL.rstrip('/')}/uapi/domestic-stock/v1/quotations/inquire-daily-itemchartprice"
+        logger.debug("Requesting KIS daily price for %s on %s (TR: FHKST03010100)", stock_code, date_str)
+        with httpx.Client(timeout=30.0) as client:
+            resp = client.get(url, headers=headers, params=params)
+            if resp.status_code != 200:
+                logger.warning("KIS daily price: HTTP %s error (TR: FHKST03010100)", resp.status_code)
+                return None
+                
+            data = resp.json()
+            if data.get("rt_cd") != "0":
+                logger.debug("KIS daily price error for %s: %s", stock_code, data.get("msg1"))
+                return None
+                
+            output2 = data.get("output2")
+            if not output2 or not isinstance(output2, list):
+                return None
+                
+            # 리스트를 순회하며 정확한 날짜 매칭
+            for item in output2:
+                if item.get("stck_bsop_date") == date_str:
+                    return {
+                        "open": _parse_int(item.get("stck_oprc")),
+                        "high": _parse_int(item.get("stck_hgpr")),
+                        "low": _parse_int(item.get("stck_lwpr")),
+                        "close": _parse_int(item.get("stck_clpr")),
+                    }
+    except Exception as e:
+        logger.debug("KIS daily price exception for %s: %s", stock_code, str(e))
+        return None
+    except Exception as e:
+        logger.debug("KIS daily price exception for %s: %s", stock_code, str(e))
+        
+    return None
+
+
 def _compute_status(row: dict[str, Any]) -> IpoStatus:
     """
     status: 수요예측 전 → SCHEDULED, 수요예측~상장일 사이 → IN_PROGRESS,
@@ -300,9 +376,36 @@ def _compute_status(row: dict[str, Any]) -> IpoStatus:
     return IpoStatus.IN_PROGRESS
 
 
+def _save_ipo_brokers(
+    session: Any,
+    ipo_id: int,
+    lead_mgrs: list[str],
+    broker_map: dict[str, Any],
+) -> None:
+    for mgr_name in lead_mgrs:
+        broker = _match_broker(mgr_name, broker_map)
+        if broker:
+            session.add(IpoBroker(ipo_id=ipo_id, broker_id=broker.broker_id))
+        else:
+            logger.debug("KIS lead_mgr '{}' not found in broker table, skipping", mgr_name)
+
+
+def _match_broker(broker_name: str, broker_map: dict[str, "Broker"]) -> "Broker | None":
+    """broker_name으로 broker 테이블 매칭. 정확일치 → 포함 관계 순으로 시도."""
+    if broker_name in broker_map:
+        return broker_map[broker_name]
+    for name, broker in broker_map.items():
+        if broker_name in name or name in broker_name:
+            return broker
+    return None
+
+
 def save_pub_offer_to_db(rows: list[dict[str, Any]]) -> tuple[int, int]:
     session = get_sync_session()
     try:
+        brokers = session.execute(select(Broker)).scalars().all()
+        broker_map: dict[str, Broker] = {b.broker_name: b for b in brokers}
+
         company_upserted = 0
         ipo_upserted = 0
         for i in range(0, len(rows), CHUNK_SIZE):
@@ -364,7 +467,9 @@ def save_pub_offer_to_db(rows: list[dict[str, Any]]) -> tuple[int, int]:
                         status=status,
                     )
                     session.add(ipo)
+                    session.flush()
                     ipo_upserted += 1
+                    _save_ipo_brokers(session, ipo.ipo_id, row.get("lead_mgrs", []), broker_map)
                 else:
                     # 기존 데이터가 없는(None) 경우에만 보충 (사용자 요청: 덮어씌우지 말 것)
                     if ipo.df_start_dt is None:
@@ -406,6 +511,12 @@ def save_pub_offer_to_db(rows: list[dict[str, Any]]) -> tuple[int, int]:
                     
                     # status는 현재 날짜 기준 상태값이므로 계산된 값으로 최신화
                     ipo.status = status
+
+                    existing = session.execute(
+                        select(IpoBroker).where(IpoBroker.ipo_id == ipo.ipo_id)
+                    ).scalars().all()
+                    if not existing:
+                        _save_ipo_brokers(session, ipo.ipo_id, row.get("lead_mgrs", []), broker_map)
 
             session.commit()
         return company_upserted, ipo_upserted
