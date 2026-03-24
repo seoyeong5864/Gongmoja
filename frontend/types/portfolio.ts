@@ -5,14 +5,6 @@ export interface PortfolioReport {
   winRate: number // 승률 (%)
 }
 
-/** GET /api/portfolio/summery */
-export interface PortfolioSummary {
-  totalProfit: number
-  cumulativeReturn: number
-  totalParticipation: number
-  winRate: number
-}
-
 /** GET /api/portfolio/owned */
 export interface OwnedIpo {
   ipoId: number
