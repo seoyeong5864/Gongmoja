@@ -1,5 +1,12 @@
 import { http, HttpResponse } from 'msw'
-import { mockWeeklySchedules, mockMonthlySchedules, mockPortfolio, mockOwnedIpos, mockRealizedIpos, mockMonthlyHistory } from '@/lib/mocks/home'
+import {
+  mockWeeklySchedules,
+  mockMonthlySchedules,
+  mockPortfolio,
+  mockOwnedIpos,
+  mockRealizedIpos,
+  mockMonthlyHistory,
+} from '@/lib/mocks/home'
 
 const wrapResponse = <T>(result: T) => ({
   isSuccess: true,
@@ -9,7 +16,7 @@ const wrapResponse = <T>(result: T) => ({
 })
 
 export const handlers = [
-  http.get('*/ipo/weekly', () => {
+  http.get('*/ipo/schedule/weekly', () => {
     return HttpResponse.json(wrapResponse(mockWeeklySchedules))
   }),
 

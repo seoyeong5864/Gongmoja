@@ -8,7 +8,6 @@ export const mockPortfolio: PortfolioReport = {
   winRate: 71,
 }
 
-// currentDate 없는 raw 아이템 배열 (API 응답 형태)
 const weeklyIpoDatas: IpoScheduleResult['ipoDatas'] = [
   // 청약 D-DAY (subEndDate = 오늘 03-23)
   {
