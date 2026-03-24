@@ -1,5 +1,5 @@
 import type { IpoScheduleResult } from '@/types/ipo'
-import type { PortfolioReport } from '@/types/portfolio'
+import type { PortfolioReport, OwnedIpo, RealizedIpo, MonthlyHistory } from '@/types/portfolio'
 
 export const mockPortfolio: PortfolioReport = {
   totalProfit: 420000,
@@ -170,3 +170,48 @@ export const mockMonthlySchedules: IpoScheduleResult = {
   today: '2026-03-23T00:00:00',
   ipoDatas: [...weeklyIpoDatas, ...monthlyExtraIpoDatas],
 }
+
+// ── 포트폴리오 페이지용 mock 데이터 ──
+
+export const mockOwnedIpos: OwnedIpo[] = [
+  {
+    ipoId: 101,
+    companyName: '에이아이봇 (AI Bot)',
+    expectedProfit: 9020,
+    expectedReturnRate: 20,
+    ipoPrice: 11000,
+    currentPrice: 17040,
+    allocatedQty: 2,
+  },
+]
+
+export const mockRealizedIpos: RealizedIpo[] = [
+  {
+    ipoId: 201,
+    companyName: '반도체시스템즈',
+    realizedProfit: 10080,
+    realizedReturnRate: 42,
+    ipoPrice: 12000,
+    sellPrice: 17040,
+    allocatedQty: 2,
+  },
+  {
+    ipoId: 202,
+    companyName: '바이오로직스',
+    realizedProfit: -2500,
+    realizedReturnRate: -5,
+    ipoPrice: 50000,
+    sellPrice: 47500,
+    allocatedQty: 1,
+  },
+]
+
+export const mockMonthlyHistory: MonthlyHistory[] = [
+  { month: 1, participationCount: 2 },
+  { month: 2, participationCount: 3 },
+  { month: 3, participationCount: 5 },
+  { month: 4, participationCount: 3 },
+  { month: 5, participationCount: 4 },
+  { month: 6, participationCount: 1 },
+]
+
