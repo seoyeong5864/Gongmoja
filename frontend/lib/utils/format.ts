@@ -38,6 +38,15 @@ export function deriveScheduleType(item: IpoItem): ScheduleType {
   return 'SUBSCRIPTION'
 }
 
+export function formatRelativeTime(createdAt: string): string {
+  const diffMin = Math.floor((Date.now() - new Date(createdAt).getTime()) / 60000)
+  if (diffMin < 1) return '방금'
+  if (diffMin < 60) return `${diffMin}분 전`
+  const diffHour = Math.floor(diffMin / 60)
+  if (diffHour < 24) return `${diffHour}시간 전`
+  return `${Math.floor(diffHour / 24)}일 전`
+}
+
 // 기준일 대비 D-day 계산 (양수 = 미래, 0 = 오늘, 음수 = 과거)
 // refDateStr 미지정 시 클라이언트 로컬 날짜 사용 (fallback)
 export function calcDday(dateStr: string, refDateStr?: string): number {
