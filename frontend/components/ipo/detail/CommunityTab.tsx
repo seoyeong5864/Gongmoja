@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { User, Heart, MessageCircle, MoreHorizontal, CornerDownRight, Pencil, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatRelativeTime } from '@/lib/utils/format'
@@ -30,7 +30,7 @@ interface ReplySectionProps {
 }
 
 function ReplySectionLoader({ postId, currentUserNickname }: ReplySectionProps) {
-  const { data: replies = [], isLoading } = useReplies(postId, true)
+  const { data: replies } = useReplies(postId)
   const [inputValue, setInputValue] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editContent, setEditContent] = useState('')
@@ -116,9 +116,7 @@ function ReplySectionLoader({ postId, currentUserNickname }: ReplySectionProps) 
         </button>
       </div>
 
-      {isLoading ? (
-        <div className="mt-2 text-center text-xs text-gray-400">로딩 중...</div>
-      ) : replies.length > 0 && (
+      {replies.length > 0 && (
         <div className="mt-2 flex flex-col gap-3">
           {replies.map((reply) => {
             const isAuthor = currentUserNickname != null && reply.authorNickname === currentUserNickname
@@ -285,7 +283,7 @@ export function CommunityTab({
   const [composerTitle, setComposerTitle] = useState('')
   const [composerContent, setComposerContent] = useState('')
 
-  const { data: posts = [], isLoading, isError } = usePosts(companyId)
+  const { data: posts } = usePosts(companyId)
   const createPost = useCreatePost(companyId)
   const togglePostLike = useTogglePostLike(companyId)
 
@@ -339,13 +337,7 @@ export function CommunityTab({
       </div>
 
       <div className="bg-white">
-        {isLoading && (
-          <div className="py-8 text-center text-sm text-gray-400">불러오는 중...</div>
-        )}
-        {isError && (
-          <div className="py-8 text-center text-sm text-gray-400">게시글을 불러오지 못했어요.</div>
-        )}
-        {!isLoading && !isError && posts.length === 0 && (
+        {posts.length === 0 && (
           <div className="py-8 text-center text-sm text-gray-400">아직 작성된 글이 없어요.</div>
         )}
         {posts.map((post, i) => {
@@ -393,10 +385,12 @@ export function CommunityTab({
                 </div>
 
                 {isExpanded && (
-                  <ReplySectionLoader
-                    postId={post.postId}
-                    currentUserNickname={currentUserNickname}
-                  />
+                  <Suspense fallback={<div className="mt-2 text-center text-xs text-gray-400">로딩 중...</div>}>
+                    <ReplySectionLoader
+                      postId={post.postId}
+                      currentUserNickname={currentUserNickname}
+                    />
+                  </Suspense>
                 )}
               </div>
             </div>

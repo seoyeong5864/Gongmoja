@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, Check, Pencil } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -318,13 +318,15 @@ export function IpoDetailView({ stockId, isLoggedIn, defaultTab }: IpoDetailView
         {/* 커뮤니티 탭 */}
         {activeTopTab === '커뮤니티' && (
           <div className="pb-4">
-            <CommunityTab
-              companyId={companyId}
-              isLoggedIn={isLoggedIn}
-              stockName={detail.stockName}
-              showComposer={showComposer}
-              onComposerChange={setShowComposer}
-            />
+            <Suspense fallback={<div className="py-8 text-center text-sm text-gray-400">불러오는 중...</div>}>
+              <CommunityTab
+                companyId={companyId}
+                isLoggedIn={isLoggedIn}
+                stockName={detail.stockName}
+                showComposer={showComposer}
+                onComposerChange={setShowComposer}
+              />
+            </Suspense>
           </div>
         )}
       </main>
