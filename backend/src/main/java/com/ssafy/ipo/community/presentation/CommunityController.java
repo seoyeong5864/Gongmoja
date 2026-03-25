@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Community", description = "커뮤니티 API")
 @RestController
-@RequestMapping("/api/community")
+@RequestMapping("/community")
 @RequiredArgsConstructor
 public class CommunityController {
 

@@ -21,9 +21,10 @@ interface PerformanceData {
 
 interface PerformanceChartProps {
   data: PerformanceData[]
+  latestYear?: string
 }
 
-export function PerformanceChart({ data }: PerformanceChartProps) {
+export function PerformanceChart({ data, latestYear }: PerformanceChartProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const chartRef = useRef<Chart | null>(null)
 
@@ -101,11 +102,11 @@ export function PerformanceChart({ data }: PerformanceChartProps) {
             ticks: {
               color: (ctx) => {
                 const label = ctx.tick.label as string
-                return label === '2024' ? '#1E293B' : '#94A3B8'
+                return label === latestYear ? '#1E293B' : '#94A3B8'
               },
               font: (ctx) => {
                 const label = ctx.tick.label as string
-                return { size: 12, weight: label === '2024' ? 'bold' : 'normal' }
+                return { size: 12, weight: label === latestYear ? 'bold' : 'normal' }
               },
             },
           },
@@ -120,7 +121,7 @@ export function PerformanceChart({ data }: PerformanceChartProps) {
     return () => {
       chartRef.current?.destroy()
     }
-  }, [data])
+  }, [data, latestYear])
 
   return <canvas ref={canvasRef} />
 }

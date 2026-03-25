@@ -338,6 +338,16 @@ CREATE TABLE `ipo_analysis` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
+-- 23) fcm_token
+-- --------------------------------------------------------
+CREATE TABLE `fcm_token` (
+    `member_id` INT          NOT NULL COMMENT '사용자 id',
+    `token`     VARCHAR(255) NOT NULL COMMENT 'FCM 디바이스 토큰',
+    PRIMARY KEY (`member_id`),
+    CONSTRAINT `fk_fcm_member` FOREIGN KEY (`member_id`) REFERENCES `member` (`member_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- --------------------------------------------------------
 -- 뱃지 초기 데이터
 -- --------------------------------------------------------
 INSERT INTO `badge` (`badge_id`, `code`, `name`, `description`, `icon_url`) VALUES
@@ -345,3 +355,15 @@ INSERT INTO `badge` (`badge_id`, `code`, `name`, `description`, `icon_url`) VALU
 (2, 'PRO_SUBSCRIBER',     '프로청약러',        '3회 이상 청약 완료',       'icon'),
 (3, 'FIRST_SUBSCRIPTION', '청약 인증 완료',    '1회 이상 청약 완료',       'icon'),
 (4, 'MYDATA_CONNECTED',   'MY data 연결',      'MY 데이터 연결 완료',      'icon');
+
+-- --------------------------------------------------------
+-- 알림 유형 초기 데이터
+-- --------------------------------------------------------
+INSERT INTO `notification_type` (`notification_type_id`, `code`, `description`) VALUES
+(1, 'IPO_ALL',                '전체 공모주 알림'),
+(2, 'IPO_WATCHLIST',          '관심 공모주 알림'),
+(3, 'IPO_SUB_DAY',            '청약 당일 알림'),
+(4, 'IPO_LIST_DAY_BEFORE',    '상장 전날 알림'),
+(5, 'IPO_LIST_30MIN_BEFORE',  '상장 30분전 알림'),
+(6, 'COMMENT',                '내 게시글에 달린 댓글 알림'),
+(7, 'MENTION',                '댓글에서 멘션 알림');

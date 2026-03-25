@@ -29,3 +29,59 @@ export interface IpoScheduleResult {
   today: string    // 서버 기준 오늘 "YYYY-MM-DDTHH:mm:ss"
   ipoDatas: IpoItem[]
 }
+
+// GET /ipo/{ipoId}
+export interface IpoDetailHeader {
+  ipoId: number
+  companyName: string
+  stockCode: string
+  sector: string
+  bookmarked: boolean
+  dfStartDt: string | null
+  dfEndDt: string | null
+  subStartDt: string | null
+  subEndDt: string | null
+  refundDt: string | null
+  listingDt: string | null
+}
+
+// GET /ipo/{ipoId}/info
+export interface BrokerAllocation {
+  brokerId: number
+  brokerName: string
+  allocatedQty: number | null
+  competitionRate: number | null
+  competitionRateLabel: string
+}
+
+export interface IpoOverview {
+  hopePriceMin: number | null
+  hopePriceMax: number | null
+  finalPrice: number | null
+  totalShares: number | null
+  totalAmount: number | null
+  minSubQty: number | null
+  minMarginAmt: number | null
+  putBackOption: boolean | null
+  instPartCnt: number | null
+  instCompRate: number | null
+  pledgeRate: number | null
+  circulatingRate: number | null
+  brokerAllocations: BrokerAllocation[]
+}
+
+// GET /ipo/{ipoId}/analysis
+export interface AnnualFinancial {
+  baseYear: number
+  revenue: number | null
+  opProfit: number | null
+}
+
+export interface IpoAnalysis {
+  prospectusSum: string | null
+  financeSummary: string | null
+  annualFinancials: AnnualFinancial[]
+  aiRating: string | null
+  predictRevenue: number | null
+  riskFactors: string | null
+}
