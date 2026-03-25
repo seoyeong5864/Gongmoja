@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { cn } from '@/lib/utils'
 import { buildEventMap, toDateStr } from '@/lib/utils/calendar'
+import type { CalendarEvent } from '@/lib/utils/calendar'
 import type { IpoItem, ScheduleType } from '@/types/ipo'
 
 interface Props {
@@ -189,7 +190,7 @@ export function CalendarGrid({ year, month, items, today, selectedDate, onSelect
                     : -1
 
                 const events = (eventMap[dateStr] ?? []).filter(
-                  (e): e is { item: IpoItem; type: 'LISTING' | 'REFUND' } =>
+                  (e): e is CalendarEvent & { type: 'LISTING' | 'REFUND' } =>
                     e.type === 'LISTING' || e.type === 'REFUND',
                 )
 
