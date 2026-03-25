@@ -20,7 +20,7 @@ public class AuthController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "302", description = "카카오 로그인 페이지로 리다이렉트")
     })
-    @GetMapping("/api/auth/kakao")
+    @GetMapping("/auth/kakao")
     public void kakaoLogin(HttpServletResponse response) throws IOException {
         response.sendRedirect("/oauth2/authorization/kakao");
     }

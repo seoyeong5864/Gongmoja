@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Portfolio", description = "포트폴리오 API")
 @RestController
-@RequestMapping("/api/portfolio")
+@RequestMapping("/portfolio")
 @RequiredArgsConstructor
 public class PortfolioController {
 
