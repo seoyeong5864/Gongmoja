@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { User, ChevronRight, BadgeCheck, Clock, Bell, Landmark, Lock } from 'lucide-react'
+import { useLogout } from '@/hooks/queries/useMemberQueries'
 
 const MENU_ITEMS = [
   {
@@ -35,6 +36,8 @@ interface SettingsViewProps {
 }
 
 export function SettingsView({ isLoggedIn }: SettingsViewProps) {
+  const { mutate: logout, isPending } = useLogout()
+
   if (!isLoggedIn) {
     return (
       <div className="flex flex-1 flex-col overflow-hidden">
@@ -62,7 +65,7 @@ export function SettingsView({ isLoggedIn }: SettingsViewProps) {
               </Link>
             </div>
 
-            {/* 흐릿한 유저카드 + 토스트 */}
+            {/* 흐릿한 유저카드 */}
             <div className="relative overflow-hidden rounded-2xl">
               <div className="pointer-events-none select-none blur-sm">
                 <div className="rounded-2xl bg-white p-4 shadow-sm">
@@ -72,7 +75,6 @@ export function SettingsView({ isLoggedIn }: SettingsViewProps) {
                     </div>
                     <div>
                       <p className="text-sm font-bold text-slate-900">홍길동</p>
-                      <p className="text-xs text-gray-400">hong.gildong@example.com</p>
                     </div>
                   </div>
                   <div className="mt-3 flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2">
@@ -124,7 +126,6 @@ export function SettingsView({ isLoggedIn }: SettingsViewProps) {
               </div>
               <div>
                 <p className="text-sm font-bold text-slate-900">홍길동</p>
-                <p className="text-xs text-gray-400">hong.gildong@example.com</p>
               </div>
             </div>
             <div className="mt-3 flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2">
@@ -154,8 +155,12 @@ export function SettingsView({ isLoggedIn }: SettingsViewProps) {
           </div>
 
           {/* 로그아웃 버튼 */}
-          <button className="w-full rounded-xl border border-rose-400 py-3 text-sm font-semibold text-rose-500 transition-colors hover:bg-rose-50">
-            로그아웃
+          <button
+            onClick={() => logout()}
+            disabled={isPending}
+            className="w-full rounded-xl border border-rose-400 py-3 text-sm font-semibold text-rose-500 transition-colors hover:bg-rose-50 disabled:opacity-50"
+          >
+            {isPending ? '로그아웃 중...' : '로그아웃'}
           </button>
         </div>
       </main>
