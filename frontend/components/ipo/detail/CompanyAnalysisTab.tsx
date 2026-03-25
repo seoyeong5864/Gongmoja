@@ -2,19 +2,14 @@
 
 import { Bot, Info, BarChart2, FileText, Building2 } from 'lucide-react'
 import { PerformanceChart } from '@/components/ipo/detail/PerformanceChart'
+import type { IpoAnalysis } from '@/types/ipo'
 
 interface CompanyAnalysisTabProps {
   isLoggedIn: boolean
+  analysis?: IpoAnalysis
 }
 
-const performanceData = [
-  { year: '2021', revenue: 45, operatingProfit: 18 },
-  { year: '2022', revenue: 62, operatingProfit: 28 },
-  { year: '2023', revenue: 88, operatingProfit: 42 },
-  { year: '2024', revenue: 80, operatingProfit: 52 },
-]
-
-export function CompanyAnalysisTab({ isLoggedIn }: CompanyAnalysisTabProps) {
+export function CompanyAnalysisTab({ isLoggedIn, analysis }: CompanyAnalysisTabProps) {
   if (!isLoggedIn) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 px-4 py-16 text-center">
@@ -26,6 +21,22 @@ export function CompanyAnalysisTab({ isLoggedIn }: CompanyAnalysisTabProps) {
       </div>
     )
   }
+
+  // prospectusSum을 줄바꿈으로 분리해 bullet points 생성
+  const bulletPoints = analysis?.prospectusSum
+    ? analysis.prospectusSum.split('\n').filter((s) => s.trim().length > 0)
+    : []
+
+  // annualFinancials → 차트 데이터 (단위: 억원)
+  const chartData = (analysis?.annualFinancials ?? [])
+    .sort((a, b) => a.baseYear - b.baseYear)
+    .map((f) => ({
+      year: String(f.baseYear),
+      revenue: Math.round((f.revenue ?? 0) / 100_000_000),
+      operatingProfit: Math.round((f.opProfit ?? 0) / 100_000_000),
+    }))
+
+  const latestYear = chartData.at(-1)?.year ?? ''
 
   return (
     <div className="flex flex-col gap-0">
@@ -50,70 +61,68 @@ export function CompanyAnalysisTab({ isLoggedIn }: CompanyAnalysisTabProps) {
             <Info className="size-3.5 shrink-0" />
             <span>DART 전자공시 기반 핵심 사업 요약</span>
           </div>
-          <ul className="flex flex-col gap-4">
-            <li className="flex items-start gap-3 text-sm leading-relaxed text-slate-700">
-              <span className="mt-1.5 size-2 shrink-0 rounded-full bg-blue-400" />
-              국내 1위 산업용 AI 비전 검사 솔루션 제공 기업으로, 반도체 및 디스플레이 공정에 특화된 기술력 보유.
-            </li>
-            <li className="flex items-start gap-3 text-sm leading-relaxed text-slate-700">
-              <span className="mt-1.5 size-2 shrink-0 rounded-full bg-blue-400" />
-              최근 3년간 R&D 투자 비율 15% 이상 유지하며 차세대 딥러닝 기반 불량 검출 알고리즘 고도화
-            </li>
-            <li className="flex items-start gap-3 text-sm leading-relaxed text-slate-700">
-              <span className="mt-1.5 size-2 shrink-0 rounded-full bg-blue-400" />
-              주요 매출처는 삼성전자, SK하이닉스 등 대형 제조사로 안정적인 매출 기반 확보.
-            </li>
-          </ul>
+          {bulletPoints.length > 0 ? (
+            <ul className="flex flex-col gap-4">
+              {bulletPoints.map((point, i) => (
+                <li key={i} className="flex items-start gap-3 text-sm leading-relaxed text-slate-700">
+                  <span className="mt-1.5 size-2 shrink-0 rounded-full bg-blue-400" />
+                  {point}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm leading-relaxed text-slate-500">데이터를 불러오는 중입니다.</p>
+          )}
         </div>
 
-        <div className="h-px bg-slate-100" />
+        {chartData.length > 0 && (
+          <>
+            <div className="h-px bg-slate-100" />
 
-        {/* 최근 4개년 실적 추이 */}
-        <div className="px-6 py-5">
-          <div className="mb-5 flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <BarChart2 className="size-4 text-slate-500" />
-              <span className="text-sm font-semibold text-slate-800">최근 4개년 실적 추이</span>
+            {/* 실적 추이 차트 */}
+            <div className="px-6 py-5">
+              <div className="mb-5 flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <BarChart2 className="size-4 text-slate-500" />
+                  <span className="text-sm font-semibold text-slate-800">
+                    최근 {chartData.length}개년 실적 추이
+                  </span>
+                </div>
+                <span className="text-xs text-slate-400">(단위: 억원)</span>
+              </div>
+
+              <div className="h-40">
+                <PerformanceChart data={chartData} latestYear={latestYear} />
+              </div>
+
+              <div className="mt-3 flex items-center justify-center gap-5">
+                <div className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-blue-200" />
+                  <span className="text-xs text-slate-500">매출액</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-blue-500" />
+                  <span className="text-xs text-slate-500">영업이익</span>
+                </div>
+              </div>
             </div>
-            <span className="text-xs text-slate-400">(단위: 억원)</span>
-          </div>
+          </>
+        )}
 
-          {/* 바 차트 */}
-          <div className="h-40">
-            <PerformanceChart data={performanceData} />
-          </div>
+        {analysis?.financeSummary && (
+          <>
+            <div className="h-px bg-slate-100" />
 
-          {/* 범례 */}
-          <div className="mt-3 flex items-center justify-center gap-5">
-            <div className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-blue-200" />
-              <span className="text-xs text-slate-500">매출액</span>
+            {/* 재무재표 분석 */}
+            <div className="px-6 py-5">
+              <div className="mb-4 flex items-center gap-1.5">
+                <FileText className="size-4 text-slate-500" />
+                <span className="text-sm font-semibold text-slate-800">재무재표 분석</span>
+              </div>
+              <p className="text-sm leading-relaxed text-slate-600">{analysis.financeSummary}</p>
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-blue-500" />
-              <span className="text-xs text-slate-500">영업이익</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="h-px bg-slate-100" />
-
-        {/* 재무재표 분석 */}
-        <div className="px-6 py-5">
-          <div className="mb-4 flex items-center gap-1.5">
-            <FileText className="size-4 text-slate-500" />
-            <span className="text-sm font-semibold text-slate-800">재무재표 분석</span>
-          </div>
-          <button className="mb-3 text-sm font-medium text-blue-500 hover:underline">
-            핵심 경쟁력: 로봇 제어 기술 내재화
-          </button>
-          <p className="mb-3 text-sm leading-relaxed text-slate-600">
-            코스모로보틱스는 산업용 및 서비스용 로봇 제조를 주력으로 하는 기업으로, 특히 물류 자동화 시스템과 스마트 팩토리 솔루션 분야에서 독보적인 기술력을 보유하고 있습니다.
-          </p>
-          <p className="text-sm leading-relaxed text-slate-600">
-            2023년에는 해외 매출 비중이 40%를 넘어서며 글로벌 시장에서의 입지를 강화하고 있으며, 최근 대형 물류센터 수주를 통해 안정적인 매출 기반을 확보했습니다.
-          </p>
-        </div>
+          </>
+        )}
       </div>
     </div>
   )
