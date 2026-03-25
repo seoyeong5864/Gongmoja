@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "IPO", description = "공모주 API")
 @RestController
-@RequestMapping("/api/ipo")
+@RequestMapping("/ipo")
 @RequiredArgsConstructor
 public class IpoController {
 
