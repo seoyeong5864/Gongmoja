@@ -21,3 +21,8 @@ export const notificationKeys = {
   settings: () => [...notificationKeys.all, 'settings'] as const,
   list: () => [...notificationKeys.all, 'list'] as const,
 }
+
+export const badgeKeys = {
+  all: ['badge'] as const,
+  list: () => [...badgeKeys.all, 'list'] as const,
+}
