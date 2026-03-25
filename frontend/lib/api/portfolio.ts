@@ -18,6 +18,6 @@ export async function getRealizedIpos(): Promise<RealizedIpo[]> {
 }
 
 export async function getMonthlyHistory(): Promise<MonthlyHistory[]> {
-  const res = await apiClient.get<SpringApiResponse<MonthlyHistory[]>>('/portfolio/hostory')
+  const res = await apiClient.get<SpringApiResponse<MonthlyHistory[]>>('/portfolio/history')
   return res.result
 }

@@ -40,7 +40,7 @@ export function useMonthlyHistory() {
     queryKey: portfolioKeys.history(),
     queryFn: () =>
       apiBrowser
-        .get<SpringApiResponse<MonthlyHistory[]>>('/portfolio/hostory')
+        .get<SpringApiResponse<MonthlyHistory[]>>('/portfolio/history')
         .then((r) => r.result),
     staleTime: 1000 * 60 * 60,
   })

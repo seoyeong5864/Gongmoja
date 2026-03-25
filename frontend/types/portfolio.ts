@@ -9,26 +9,26 @@ export interface PortfolioReport {
 export interface OwnedIpo {
   ipoId: number
   companyName: string
-  expectedProfit: number       // 예상 수익금
-  expectedReturnRate: number   // 예상 수익률 (%)
-  ipoPrice: number             // 공모가
-  currentPrice: number         // 현재가
-  allocatedQty: number         // 배정 주수
+  expectedProfit: number // 예상 수익금
+  expectedReturnRate: number // 예상 수익률 (%)
+  ipoPrice: number // 공모가
+  currentPrice: number // 현재가
+  allocatedQty: number // 배정 주수
 }
 
 /** GET /api/portfolio/realized */
 export interface RealizedIpo {
   ipoId: number
   companyName: string
-  realizedProfit: number       // 실현 수익금
-  realizedReturnRate: number   // 실현 수익률 (%)
-  ipoPrice: number             // 공모가
-  sellPrice: number            // 매도가
-  allocatedQty: number         // 배정 주수
+  realizedProfit: number // 실현 수익금
+  realizedReturnRate: number // 실현 수익률 (%)
+  ipoPrice: number // 공모가
+  sellPrice: number // 매도가
+  allocatedQty: number // 배정 주수
 }
 
-/** GET /api/portfolio/hostory */
+/** GET /api/portfolio/history */
 export interface MonthlyHistory {
-  month: number                // 1~12
-  participationCount: number   // 참여 횟수
+  month: number // 1~12
+  participationCount: number // 참여 횟수
 }
