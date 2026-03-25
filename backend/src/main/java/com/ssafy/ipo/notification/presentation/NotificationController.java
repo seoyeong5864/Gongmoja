@@ -57,7 +57,7 @@ public class NotificationController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "설정 수정 성공")
     })
-    @PutMapping("/settings")
+    @PostMapping("/settings")
     public ApiResponse<String> updateNotificationSetting(
             @Parameter(hidden = true) @MemberId Integer memberId,
             @RequestBody NotificationSettingUpdateRequest request) {
@@ -81,10 +81,9 @@ public class NotificationController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "본인의 알림이 아님"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "존재하지 않는 알림")
     })
-    @PatchMapping("/{notificationId}/read")
+    @PostMapping("/{notificationId}/read")
     public ApiResponse<String> readNotification(
             @Parameter(hidden = true) @MemberId Integer memberId,
-            @Parameter(description = "읽음 처리할 알림 ID", example = "1")
             @PathVariable Integer notificationId) {
         notificationService.readNotification(notificationId, memberId);
         return ApiResponse.onSuccess("알림이 읽음 처리되었습니다.");
