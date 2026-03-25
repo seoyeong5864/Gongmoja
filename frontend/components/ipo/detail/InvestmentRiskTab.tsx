@@ -65,13 +65,21 @@ const RISK_ITEMS: RiskItem[] = [
   },
 ]
 
+import type { IpoAnalysis } from '@/types/ipo'
+
 interface InvestmentRiskTabProps {
   isLoggedIn: boolean
+  analysis?: IpoAnalysis
 }
 
-export function InvestmentRiskTab({ isLoggedIn }: InvestmentRiskTabProps) {
-  // TODO: 실제 API 데이터에서 등급을 받아올 예정
-  const currentGrade: RiskGrade = '보통'
+function toRiskGrade(rating: string | null | undefined): RiskGrade {
+  if (rating === '추천') return '추천'
+  if (rating === '위험') return '위험'
+  return '보통'
+}
+
+export function InvestmentRiskTab({ isLoggedIn, analysis }: InvestmentRiskTabProps) {
+  const currentGrade: RiskGrade = toRiskGrade(analysis?.aiRating)
   const grade = GRADE_CONFIG[currentGrade]
   const GradeIcon = grade.Icon
 
