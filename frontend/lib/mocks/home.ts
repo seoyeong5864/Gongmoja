@@ -174,43 +174,40 @@ export const mockMonthlySchedules: IpoScheduleResult = {
 
 export const mockOwnedIpos: OwnedIpo[] = [
   {
-    ipoId: 101,
     companyName: '에이아이봇 (AI Bot)',
     expectedProfit: 9020,
-    expectedReturnRate: 20,
-    ipoPrice: 11000,
+    profitRate: 20,
+    offeringPrice: 11000,
     currentPrice: 17040,
-    allocatedQty: 2,
+    allocationQuantity: 2,
   },
 ]
 
 export const mockRealizedIpos: RealizedIpo[] = [
   {
-    ipoId: 201,
     companyName: '반도체시스템즈',
     realizedProfit: 10080,
-    realizedReturnRate: 42,
-    ipoPrice: 12000,
-    sellPrice: 17040,
-    allocatedQty: 2,
+    profitRate: 42,
+    offeringPrice: 12000,
+    sellingPrice: 17040,
+    allocationQuantity: 2,
   },
   {
-    ipoId: 202,
     companyName: '바이오로직스',
     realizedProfit: -2500,
-    realizedReturnRate: -5,
-    ipoPrice: 50000,
-    sellPrice: 47500,
-    allocatedQty: 1,
+    profitRate: -5,
+    offeringPrice: 50000,
+    sellingPrice: 47500,
+    allocationQuantity: 1,
   },
 ]
 
 export const mockMonthlyHistory: MonthlyHistory[] = [
-  { month: 1, participationCount: 2 },
-  { month: 2, participationCount: 3 },
-  { month: 3, participationCount: 5 },
-  { month: 4, participationCount: 3 },
-  { month: 5, participationCount: 4 },
-  { month: 6, participationCount: 1 },
+  { month: 1, profitRate: 12.5, participationCount: 2 },
+  { month: 2, profitRate: 8.3, participationCount: 3 },
+  { month: 3, profitRate: 17.9, participationCount: 5 },
+  { month: 4, profitRate: 5.1, participationCount: 3 },
+  { month: 5, profitRate: 22.4, participationCount: 4 },
+  { month: 6, profitRate: -3.2, participationCount: 1 },
 ]
 
