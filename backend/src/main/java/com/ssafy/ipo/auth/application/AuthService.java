@@ -17,6 +17,11 @@ public class AuthService {
     private final TokenRepository tokenRepository;
 
     @Transactional
+    public void deleteToken(Integer memberId) {
+        tokenRepository.deleteById(memberId);
+    }
+
+    @Transactional
     public String createToken(Integer memberId) {
         String newToken = UUID.randomUUID().toString();
         LocalDateTime expiredAt = LocalDateTime.now().plusDays(TOKEN_EXPIRY_DAYS);
