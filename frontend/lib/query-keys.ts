@@ -12,3 +12,9 @@ export const ipoKeys = {
   monthly: (year: number, month: number) => [...ipoKeys.all, 'monthly', year, month] as const,
   detail: (id: number) => [...ipoKeys.all, 'detail', id] as const,
 }
+
+export const notificationKeys = {
+  all: ['notification'] as const,
+  settings: () => [...notificationKeys.all, 'settings'] as const,
+  list: () => [...notificationKeys.all, 'list'] as const,
+}

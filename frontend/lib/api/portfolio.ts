@@ -3,7 +3,7 @@ import type { PortfolioReport, OwnedIpo, RealizedIpo, MonthlyHistory } from '@/t
 import type { SpringApiResponse } from '@/types/api'
 
 export async function getPortfolioReport(): Promise<PortfolioReport> {
-  const res = await apiClient.get<SpringApiResponse<PortfolioReport>>('/portfolio/summery')
+  const res = await apiClient.get<SpringApiResponse<PortfolioReport>>('/portfolio/summary')
   return res.result
 }
 

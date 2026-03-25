@@ -28,7 +28,7 @@ export const handlers = [
     return HttpResponse.json(mockPortfolio)
   }),
 
-  http.get('*/portfolio/summery', () => {
+  http.get('*/portfolio/summary', () => {
     return HttpResponse.json(wrapResponse(mockPortfolio))
   }),
 

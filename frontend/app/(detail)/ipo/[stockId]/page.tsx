@@ -12,9 +12,7 @@ export default async function IpoDetailPage({
   const { tab } = await searchParams
   const cookieStore = await cookies()
   const isLoggedIn =
-    process.env.NODE_ENV === 'development'
-      ? true
-      : !!cookieStore.get('accessToken')?.value
+    process.env.NODE_ENV === 'development' ? true : !!cookieStore.get('SESSION_TOKEN')?.value
 
   return <IpoDetailView stockId={stockId} isLoggedIn={isLoggedIn} defaultTab={tab} />
 }

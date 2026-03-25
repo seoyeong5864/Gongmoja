@@ -5,7 +5,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 class ApiClient {
   private async getHeaders(): Promise<HeadersInit> {
     const cookieStore = await cookies()
-    const token = cookieStore.get('accessToken')?.value
+    const token = cookieStore.get('SESSION_TOKEN')?.value
 
     return {
       'Content-Type': 'application/json',

@@ -4,7 +4,12 @@ import { Suspense } from 'react'
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
 import { getQueryClient } from '@/lib/get-query-client'
 import { portfolioKeys } from '@/lib/query-keys'
-import { getPortfolioReport, getOwnedIpos, getRealizedIpos, getMonthlyHistory } from '@/lib/api/portfolio'
+import {
+  getPortfolioReport,
+  getOwnedIpos,
+  getRealizedIpos,
+  getMonthlyHistory,
+} from '@/lib/api/portfolio'
 import { PortfolioSummary } from '@/components/portfolio/PortfolioSummary'
 import { OwnedIpoList } from '@/components/portfolio/OwnedIpoList'
 import { RealizedIpoList } from '@/components/portfolio/RealizedIpoList'
@@ -14,9 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 export default async function MyPage() {
   const cookieStore = await cookies()
   const isLoggedIn =
-    process.env.NODE_ENV === 'development'
-      ? true
-      : !!cookieStore.get('accessToken')?.value
+    process.env.NODE_ENV === 'development' ? true : !!cookieStore.get('SESSION_TOKEN')?.value
 
   if (!isLoggedIn) {
     redirect('/login')

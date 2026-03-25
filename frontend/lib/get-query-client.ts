@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, defaultShouldDehydrateQuery } from '@tanstack/react-query'
 import { cache } from 'react'
 
 export const getQueryClient = cache(
@@ -8,6 +8,9 @@ export const getQueryClient = cache(
         queries: {
           staleTime: 60 * 1000,
         },
+        dehydrate: {
+          shouldDehydrateQuery: defaultShouldDehydrateQuery,
+        },
       },
-    })
+    }),
 )

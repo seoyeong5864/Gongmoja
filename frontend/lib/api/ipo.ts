@@ -10,10 +10,10 @@ export async function getWeeklyIpo(): Promise<{ items: IpoItem[]; today: string 
 
 export async function getMonthlyIpo(
   year: number,
-  month: number
+  month: number,
 ): Promise<{ items: IpoItem[]; today: string }> {
   const res = await apiClient.get<SpringApiResponse<IpoScheduleResult>>(
-    `/ipo/schedule/monthly?year=${year}&month=${month}`
+    `/ipo/schedule/monthly?year=${year}&month=${month}`,
   )
   const { today, ipoDatas } = res.result
   return { items: ipoDatas, today: today.slice(0, 10) }
