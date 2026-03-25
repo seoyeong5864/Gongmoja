@@ -21,7 +21,9 @@ export function useOwnedIpos() {
   return useSuspenseQuery({
     queryKey: portfolioKeys.owned(),
     queryFn: () =>
-      apiBrowser.get<SpringApiResponse<OwnedIpo[]>>('/portfolio/owned').then((r) => r.result),
+      apiBrowser
+        .get<SpringApiResponse<{ ownedSubscriptions: OwnedIpo[] }>>('/portfolio/owned')
+        .then((r) => r.result.ownedSubscriptions),
     staleTime: 1000 * 60 * 5,
   })
 }
@@ -30,7 +32,9 @@ export function useRealizedIpos() {
   return useSuspenseQuery({
     queryKey: portfolioKeys.realized(),
     queryFn: () =>
-      apiBrowser.get<SpringApiResponse<RealizedIpo[]>>('/portfolio/realized').then((r) => r.result),
+      apiBrowser
+        .get<SpringApiResponse<{ realizedSubscriptions: RealizedIpo[] }>>('/portfolio/realized')
+        .then((r) => r.result.realizedSubscriptions),
     staleTime: 1000 * 60 * 5,
   })
 }
@@ -40,8 +44,8 @@ export function useMonthlyHistory() {
     queryKey: portfolioKeys.history(),
     queryFn: () =>
       apiBrowser
-        .get<SpringApiResponse<MonthlyHistory[]>>('/portfolio/history')
-        .then((r) => r.result),
+        .get<SpringApiResponse<{ monthlyHistory: MonthlyHistory[] }>>('/portfolio/history')
+        .then((r) => r.result.monthlyHistory),
     staleTime: 1000 * 60 * 60,
   })
 }

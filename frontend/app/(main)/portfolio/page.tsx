@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
+import Link from 'next/link'
 import { Suspense } from 'react'
+import { Lock } from 'lucide-react'
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
 import { getQueryClient } from '@/lib/get-query-client'
 import { portfolioKeys } from '@/lib/query-keys'
@@ -15,14 +16,32 @@ import { OwnedIpoList } from '@/components/portfolio/OwnedIpoList'
 import { RealizedIpoList } from '@/components/portfolio/RealizedIpoList'
 import { MonthlyChart } from '@/components/portfolio/MonthlyChart'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Button } from '@/components/ui/button'
 
 export default async function PortfolioPage() {
   const cookieStore = await cookies()
-  const isLoggedIn =
-    process.env.NODE_ENV === 'development' ? true : !!cookieStore.get('SESSION_TOKEN')?.value
+  const isLoggedIn = !!cookieStore.get('SESSION_TOKEN')?.value
 
   if (!isLoggedIn) {
-    redirect('/login')
+    return (
+      <section className="px-4 pt-4">
+        <div className="mb-3 flex items-center gap-1">
+          <span className="text-sm font-bold">전체 성과</span>
+        </div>
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-6">
+          <div className="flex size-12 items-center justify-center rounded-full bg-gray-100">
+            <Lock className="size-5 text-gray-400" />
+          </div>
+          <div className="text-center">
+            <p className="font-semibold">로그인하고 더 많은 정보를 확인하세요</p>
+            <p className="mt-1 text-xs text-gray-400">나만의 포트폴리오와 맞춤 알림을 받아보세요.</p>
+          </div>
+          <Link href="/login" className="w-full">
+            <Button className="w-full bg-blue-500 hover:bg-blue-600">로그인 / 회원가입</Button>
+          </Link>
+        </div>
+      </section>
+    )
   }
 
   const queryClient = getQueryClient()

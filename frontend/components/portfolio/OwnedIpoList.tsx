@@ -18,7 +18,7 @@ export function OwnedIpoList() {
 
       <div className="flex flex-col gap-3">
         {items.map((item) => (
-          <div key={item.ipoId} className="rounded-2xl bg-white p-4">
+          <div key={item.companyName} className="rounded-2xl bg-white p-4">
             <div className="flex items-start justify-between">
               <div>
                 <p className="font-semibold text-gray-900">{item.companyName}</p>
@@ -31,17 +31,17 @@ export function OwnedIpoList() {
               </div>
               <span
                 className={`text-lg font-bold ${
-                  item.expectedReturnRate >= 0 ? 'text-blue-500' : 'text-red-500'
+                  item.profitRate >= 0 ? 'text-blue-500' : 'text-red-500'
                 }`}
               >
-                {item.expectedReturnRate >= 0 ? '+' : ''}{item.expectedReturnRate}%
+                {item.profitRate >= 0 ? '+' : ''}{item.profitRate}%
               </span>
             </div>
 
             <div className="mt-3 grid grid-cols-3 gap-2">
-              <DetailItem label="공모가" value={formatAmount(item.ipoPrice)} />
+              <DetailItem label="공모가" value={formatAmount(item.offeringPrice)} />
               <DetailItem label="현재가" value={formatAmount(item.currentPrice)} />
-              <DetailItem label="배정" value={`${item.allocatedQty}주`} />
+              <DetailItem label="배정" value={`${item.allocationQuantity}주`} />
             </div>
           </div>
         ))}
