@@ -18,9 +18,7 @@ export default async function IpoDetailPage({
 
   const cookieStore = await cookies()
   const isLoggedIn =
-    process.env.NODE_ENV === 'development'
-      ? true
-      : !!cookieStore.get('accessToken')?.value
+    process.env.NODE_ENV === 'development' ? true : !!cookieStore.get('SESSION_TOKEN')?.value
 
   const queryClient = getQueryClient()
   await Promise.all([

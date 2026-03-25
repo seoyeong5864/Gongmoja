@@ -15,3 +15,9 @@ export const ipoKeys = {
   overview: (id: number) => [...ipoKeys.all, 'overview', id] as const,
   analysis: (id: number) => [...ipoKeys.all, 'analysis', id] as const,
 }
+
+export const notificationKeys = {
+  all: ['notification'] as const,
+  settings: () => [...notificationKeys.all, 'settings'] as const,
+  list: () => [...notificationKeys.all, 'list'] as const,
+}

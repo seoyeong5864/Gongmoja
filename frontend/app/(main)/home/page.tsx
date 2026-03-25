@@ -11,17 +11,20 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 export default async function HomePage() {
   const cookieStore = await cookies()
-  const isLoggedIn =
-    process.env.NODE_ENV === 'development'
-      ? true
-      : !!cookieStore.get('accessToken')?.value
+  console.log(cookieStore)
+  const isLoggedIn = !!cookieStore.get('SESSION_TOKEN')?.value
 
   const queryClient = getQueryClient()
 
   await Promise.all([
     queryClient.prefetchQuery({ queryKey: ipoKeys.weekly(), queryFn: getWeeklyIpo }),
     ...(isLoggedIn
-      ? [queryClient.prefetchQuery({ queryKey: portfolioKeys.report(), queryFn: getPortfolioReport })]
+      ? [
+          queryClient.prefetchQuery({
+            queryKey: portfolioKeys.report(),
+            queryFn: getPortfolioReport,
+          }),
+        ]
       : []),
   ])
 
