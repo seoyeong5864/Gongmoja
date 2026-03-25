@@ -18,6 +18,8 @@ public interface UserIpoRepository extends JpaRepository<UserIpo, UserIpoId> {
     @Query("SELECT u.ipo.ipoId FROM UserIpo u WHERE u.member.memberId = :memberId")
     Set<Integer> findIpoIdsByMemberId(@Param("memberId") Integer memberId);
 
+    List<UserIpo> findByIpoIpoId(Integer ipoId);
+
     @Query("""
         SELECT u FROM UserIpo u
         JOIN FETCH u.ipo i
