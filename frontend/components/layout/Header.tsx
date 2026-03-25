@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Bell, Briefcase, CalendarDays, Search, Settings, LayoutGrid } from 'lucide-react'
+import { Bell, Briefcase, CalendarDays, Search, LayoutGrid, ChartColumn, User } from 'lucide-react'
 
 const HEADER_CONFIG = {
   '/community': {
@@ -13,6 +13,16 @@ const HEADER_CONFIG = {
   '/my': {
     icon: Briefcase,
     title: '공모주 포트폴리오',
+    showSearch: false,
+  },
+  '/portfolio': {
+    icon: ChartColumn,
+    title: '공모주 포트폴리오',
+    showSearch: false,
+  },
+  '/settings': {
+    icon: User,
+    title: '사용자정보관리',
     showSearch: false,
   },
 } as const
@@ -38,9 +48,6 @@ export function Header() {
         {config.showSearch && <Search className="size-5 text-gray-500" />}
         <Link href="/notifications">
           <Bell className="size-5 text-gray-500" />
-        </Link>
-        <Link href="/settings">
-          <Settings className="size-5 text-gray-500" />
         </Link>
       </div>
     </header>

@@ -2,14 +2,14 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CalendarDays, Home, MessageSquare, User } from 'lucide-react'
+import { CalendarDays, ChartColumn, Home, User } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const NAV_ITEMS = [
   { href: '/home', label: '홈', icon: Home },
   { href: '/schedule', label: '일정', icon: CalendarDays },
-  { href: '/community', label: '커뮤니티', icon: MessageSquare },
-  { href: '/my', label: '마이', icon: User },
+  { href: '/portfolio', label: '포트폴리오', icon: ChartColumn },
+  { href: '/settings', label: '마이', icon: User },
 ]
 
 export function BottomNav() {

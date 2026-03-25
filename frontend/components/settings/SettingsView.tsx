@@ -1,8 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { User, ChevronRight, ChevronLeft, BadgeCheck, Clock, Bell, Landmark, Lock } from 'lucide-react'
+import { User, ChevronRight, BadgeCheck, Clock, Bell, Landmark, Lock } from 'lucide-react'
 
 const MENU_ITEMS = [
   {
@@ -36,21 +35,9 @@ interface SettingsViewProps {
 }
 
 export function SettingsView({ isLoggedIn }: SettingsViewProps) {
-  const router = useRouter()
-
   if (!isLoggedIn) {
     return (
       <div className="flex flex-1 flex-col overflow-hidden">
-        <header className="flex shrink-0 items-center bg-white px-4 py-3">
-          <button
-            onClick={() => router.back()}
-            className="flex size-8 items-center justify-center rounded-full hover:bg-gray-100"
-          >
-            <ChevronLeft className="size-5 text-gray-700" />
-          </button>
-          <h1 className="flex-1 text-center text-base font-bold text-gray-900">마이페이지</h1>
-          <div className="size-8" />
-        </header>
         <main className="scrollbar-hide flex-1 overflow-y-auto bg-gray-50">
           <div className="flex flex-col gap-4 p-4">
 
@@ -126,16 +113,6 @@ export function SettingsView({ isLoggedIn }: SettingsViewProps) {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <header className="flex shrink-0 items-center bg-white px-4 py-3">
-        <button
-          onClick={() => router.back()}
-          className="flex size-8 items-center justify-center rounded-full hover:bg-gray-100"
-        >
-          <ChevronLeft className="size-5 text-gray-700" />
-        </button>
-        <h1 className="flex-1 text-center text-base font-bold text-gray-900">사용자 정보관리</h1>
-        <div className="size-8" />
-      </header>
       <main className="scrollbar-hide flex-1 overflow-y-auto bg-gray-50">
         <div className="flex flex-col gap-4 p-4">
 
