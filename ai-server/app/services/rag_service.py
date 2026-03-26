@@ -1,3 +1,214 @@
-"""RAG 파이프라인. DART PDF 청크·ChromaDB·LLM 3줄 요약."""
+"""DART 증권신고서 텍스트 → Chroma 적재·유사도 검색."""
 
-# LangChain·ChromaDB·pdfplumber 연동 후 구현
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+import chromadb
+from chromadb.utils import embedding_functions
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from loguru import logger
+
+from app.core.config import settings
+from app.services.dart_filing_collect import collect_pdf_for_ipo, resolve_ipo_dart_target
+from app.services.dart_text_extract import extract_text_from_pdf_bytes
+
+
+@lru_cache(maxsize=1)
+def _chroma_client():
+    host = (settings.CHROMA_HOST or "").strip()
+    if host:
+        return chromadb.HttpClient(host=host, port=settings.CHROMA_PORT)
+    
+    persist = (settings.CHROMA_PERSIST_DIR or "").strip()
+    if persist:
+        return chromadb.PersistentClient(path=persist)
+    
+    raise RuntimeError("CHROMA_HOST 또는 CHROMA_PERSIST_DIR 설정 필요")
+
+
+@lru_cache(maxsize=1)
+def _embedding_function():
+    backend = (settings.RAG_EMBEDDING_BACKEND or "sentence_transformers").strip().lower()
+    if backend in ("openai", "open_ai"):
+        key = (settings.OPENAI_API_KEY or "").strip()
+        if not key:
+            raise RuntimeError("RAG_EMBEDDING_BACKEND=openai 인 경우 OPENAI_API_KEY 필요")
+        return embedding_functions.OpenAIEmbeddingFunction(
+            api_key=key,
+            model_name=settings.RAG_OPENAI_EMBEDDING_MODEL,
+        )
+    return embedding_functions.SentenceTransformerEmbeddingFunction(
+        model_name=settings.RAG_SENTENCE_TRANSFORMER_MODEL,
+    )
+
+
+def _collection():
+    return _chroma_client().get_or_create_collection(
+        name=settings.RAG_CHROMA_COLLECTION,
+    )
+
+
+def _split_text(text: str) -> list[str]:
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=settings.RAG_CHUNK_SIZE,
+        chunk_overlap=settings.RAG_CHUNK_OVERLAP,
+        length_function=len,
+        separators=["\n\n", "\n", "。", ". ", " ", ""],
+    )
+    chunks = splitter.split_text(text)
+    return [c for c in chunks if c.strip()]
+
+
+def ingest_dart_body_text_for_rag(
+    text: str,
+    *,
+    ipo_id: int,
+    rcept_no: str,
+    rcept_dt: str,
+    report_nm: str,
+    stock_code: str,
+    company_name: str,
+    corp_code: str,
+) -> dict[str, Any]:
+    if len(text.strip()) < 80:
+        raise RuntimeError(f"추출 텍스트가 너무 짧음 ({len(text)} chars)")
+
+    chunks = _split_text(text)
+    if not chunks:
+        raise RuntimeError("청크가 비어 있음")
+
+    coll = _collection()
+    rno = rcept_no.strip()
+    coll.delete(where={"rcept_no": rno})
+
+    rn = (report_nm or "")[:500]
+    cn = (company_name or "")[:200]
+    sc = stock_code or ""
+    cc = corp_code or ""
+
+    batch = 72
+    for start in range(0, len(chunks), batch):
+        part = chunks[start : start + batch]
+        end = start + len(part)
+        ids = [f"{rno}_{i}" for i in range(start, end)]
+        embeddings = _embedding_function()(part)
+        metadatas = [
+            {
+                "ipo_id": ipo_id,
+                "rcept_no": rno,
+                "rcept_dt": rcept_dt,
+                "report_nm": rn,
+                "stock_code": sc,
+                "company_name": cn,
+                "corp_code": cc,
+                "chunk_index": i,
+            }
+            for i in range(start, end)
+        ]
+        coll.add(ids=ids, documents=part, metadatas=metadatas, embeddings=embeddings)
+
+    logger.info(
+        "RAG ingest done ipo_id={} rcept_no={} chunks={} collection={}",
+        ipo_id,
+        rno,
+        len(chunks),
+        settings.RAG_CHROMA_COLLECTION,
+    )
+    return {
+        "ipo_id": ipo_id,
+        "rcept_no": rno,
+        "chunks": len(chunks),
+        "collection": settings.RAG_CHROMA_COLLECTION,
+        "chars": len(text),
+    }
+
+
+def ingest_dart_filing_for_ipo(
+    ipo_id: int,
+    force_download: bool = False,
+) -> dict[str, Any]:
+    target = resolve_ipo_dart_target(ipo_id)
+    filing = collect_pdf_for_ipo(ipo_id, skip_if_exists=not force_download)
+    text = extract_text_from_pdf_bytes(Path(filing.saved_path).read_bytes())
+    return ingest_dart_body_text_for_rag(
+        text,
+        ipo_id=ipo_id,
+        rcept_no=filing.rcept_no,
+        rcept_dt=filing.rcept_dt,
+        report_nm=filing.report_nm,
+        stock_code=target.stock_code,
+        company_name=target.company_name,
+        corp_code=target.corp_code,
+    )
+
+
+def chroma_has_chunks_for_ipo(ipo_id: int) -> bool:
+    try:
+        coll = _collection()
+        r = coll.get(where={"ipo_id": ipo_id}, limit=1)
+        ids = r.get("ids") or []
+        return len(ids) > 0
+    except Exception:
+        return False
+
+
+def upsert_text_for_rag(
+    *,
+    doc_id: str,
+    text: str,
+    metadata: dict[str, Any],
+) -> dict[str, Any]:
+    if len((text or "").strip()) < 20:
+        raise RuntimeError("적재할 텍스트가 너무 짧음")
+
+    coll = _collection()
+    coll.delete(ids=[doc_id])
+    emb = _embedding_function()([text])
+    coll.add(ids=[doc_id], documents=[text], metadatas=[metadata], embeddings=emb)
+    return {"id": doc_id, "collection": settings.RAG_CHROMA_COLLECTION}
+
+
+def search_dart_documents(
+    query: str,
+    ipo_id: int | None = None,
+    k: int = 5,
+) -> list[dict[str, Any]]:
+    coll = _collection()
+    where: dict[str, Any] | None = {"ipo_id": ipo_id} if ipo_id is not None else None
+    emb = _embedding_function()([query])
+    res = coll.query(query_embeddings=emb, n_results=k, where=where)
+    ids = (res.get("ids") or [[]])[0]
+    docs = (res.get("documents") or [[]])[0]
+    metas = (res.get("metadatas") or [[]])[0]
+    dists = (res.get("distances") or [[]])[0]
+    out: list[dict[str, Any]] = []
+    for i in range(len(docs)):
+        meta = dict(metas[i]) if i < len(metas) and metas[i] else {}
+        hit = {
+            "content": docs[i],
+            "rcept_no": meta.get("rcept_no", ""),
+            "ipo_id": meta.get("ipo_id"),
+            "chunk_index": meta.get("chunk_index"),
+            "report_nm": meta.get("report_nm"),
+            "distance": dists[i] if i < len(dists) else None,
+        }
+        if i < len(ids):
+            hit["id"] = ids[i]
+        out.append(hit)
+    return out
+
+
+def chroma_status() -> dict[str, Any]:
+    try:
+        c = _chroma_client()
+        hb = c.heartbeat()
+        try:
+            n = _collection().count()
+        except Exception:
+            n = None
+        return {"ok": True, "heartbeat": hb, "collection": settings.RAG_CHROMA_COLLECTION, "vectors": n}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
