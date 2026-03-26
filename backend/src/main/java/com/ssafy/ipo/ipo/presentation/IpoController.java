@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.YearMonth;
 import java.util.Date;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/ipo")
 @RequiredArgsConstructor
+@Slf4j
 public class IpoController {
 
     private final IpoService ipoService;
@@ -68,6 +70,7 @@ public class IpoController {
             @OptionalMemberId Integer memberId,
             @RequestParam(required = false) Integer year,
             @RequestParam(required = false) Integer month) {
+        log.info(memberId.toString());
         return ApiResponse.onSuccess(ipoService.getMonthlyIpos(memberId,year,month));
     }
 }
