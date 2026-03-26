@@ -7,6 +7,7 @@ export interface PostListItem {
   likeCount: number
   commentCount: number
   createdAt: string
+  isLiked: boolean
 }
 
 export interface PostDetail {

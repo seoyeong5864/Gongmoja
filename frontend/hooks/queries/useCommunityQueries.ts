@@ -14,7 +14,7 @@ import {
   togglePostLike,
   toggleReplyLike,
 } from '@/lib/api/community'
-import type { ReplyItem } from '@/types/community'
+import type { PostListItem, ReplyItem } from '@/types/community'
 
 export const communityKeys = {
   all: ['community'] as const,
@@ -115,7 +115,24 @@ export function useTogglePostLike(companyId: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: togglePostLike,
-    onSuccess: () => {
+    onMutate: async (postId: number) => {
+      await queryClient.cancelQueries({ queryKey: communityKeys.posts(companyId) })
+      const previous = queryClient.getQueryData<PostListItem[]>(communityKeys.posts(companyId))
+      queryClient.setQueryData<PostListItem[]>(communityKeys.posts(companyId), (old) =>
+        old?.map((p) =>
+          p.postId === postId
+            ? { ...p, isLiked: !p.isLiked, likeCount: p.isLiked ? p.likeCount - 1 : p.likeCount + 1 }
+            : p,
+        ),
+      )
+      return { previous }
+    },
+    onError: (_err, _postId, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(communityKeys.posts(companyId), context.previous)
+      }
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: communityKeys.posts(companyId) })
     },
   })

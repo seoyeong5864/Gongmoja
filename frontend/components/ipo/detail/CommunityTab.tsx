@@ -443,8 +443,8 @@ export function CommunityTab({
                     }}
                     className="flex items-center gap-1"
                   >
-                    <Heart className="size-4 transition-colors text-gray-400" />
-                    <span className="text-xs text-gray-400">{post.likeCount}</span>
+                    <Heart className={cn('size-4 transition-colors', post.isLiked ? 'fill-rose-500 text-rose-500' : 'text-gray-400')} />
+                    <span className={cn('text-xs', post.isLiked ? 'text-rose-500' : 'text-gray-400')}>{post.likeCount}</span>
                   </button>
                   <button onClick={() => toggleComment(post.postId)} className="flex items-center gap-1">
                     <MessageCircle
