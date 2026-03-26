@@ -6,6 +6,8 @@ import com.ssafy.ipo.common.presentation.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import lombok.RequiredArgsConstructor;
@@ -45,8 +47,11 @@ public class AuthController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "로그아웃 성공")
     })
     @PostMapping("/auth/logout")
-    public ApiResponse<Void> logout(@MemberId Integer memberId, HttpServletResponse response) {
-        authService.deleteToken(memberId);
+    public ApiResponse<Void> logout(@MemberId Integer memberId, HttpServletRequest request, HttpServletResponse response) {
+        String tokenValue = extractTokenFromCookie(request);
+        if (tokenValue != null) {
+            authService.deleteToken(tokenValue);
+        }
 
         ResponseCookie.ResponseCookieBuilder cookieBuilder = ResponseCookie.from("SESSION_TOKEN", "")
                 .httpOnly(true)
@@ -64,4 +69,15 @@ public class AuthController {
         return ApiResponse.OK;
     }
 
+    private String extractTokenFromCookie(HttpServletRequest request) {
+        Cookie[] cookies = request.getCookies();
+        if (cookies != null) {
+            for (Cookie cookie : cookies) {
+                if ("SESSION_TOKEN".equals(cookie.getName())) {
+                    return cookie.getValue();
+                }
+            }
+        }
+        return null;
+    }
 }

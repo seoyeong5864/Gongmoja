@@ -1,10 +1,17 @@
 import { apiBrowser } from '@/lib/api-client-browser'
 import type { SpringApiResponse } from '@/types/api'
-import type { PostListItem, ReplyItem } from '@/types/community'
+import type { PostListItem, PostDetail, ReplyItem } from '@/types/community'
 
 export async function fetchPosts(companyId: number): Promise<PostListItem[]> {
   const res = await apiBrowser.get<SpringApiResponse<PostListItem[]>>(
     `/community/posts?companyId=${companyId}`,
+  )
+  return res.result
+}
+
+export async function fetchPostDetail(postId: number): Promise<PostDetail> {
+  const res = await apiBrowser.get<SpringApiResponse<PostDetail>>(
+    `/community/posts/${postId}`,
   )
   return res.result
 }

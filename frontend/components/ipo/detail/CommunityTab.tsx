@@ -1,6 +1,7 @@
 'use client'
 
 import { Suspense, useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { User, Heart, MessageCircle, MoreHorizontal, CornerDownRight, Pencil, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatRelativeTime } from '@/lib/utils/format'
@@ -14,6 +15,7 @@ import {
   useDeleteReply,
   useToggleReplyLike,
 } from '@/hooks/queries/useCommunityQueries'
+import { useMemberName } from '@/hooks/queries/useMemberQueries'
 
 function renderContent(content: string) {
   const parts = content.split(/(@\S+)/g)
@@ -261,6 +263,7 @@ function ReplySectionLoader({ postId, currentUserNickname }: ReplySectionProps) 
   )
 }
 
+
 interface CommunityTabProps {
   companyId: number
   isLoggedIn: boolean
@@ -284,20 +287,30 @@ export function CommunityTab({
   const [composerContent, setComposerContent] = useState('')
 
   const { data: posts } = usePosts(companyId)
+  const { data: memberName } = useMemberName(_isLoggedIn)
   const createPost = useCreatePost(companyId)
   const togglePostLike = useTogglePostLike(companyId)
+  const resolvedCurrentUserNickname = currentUserNickname ?? memberName
 
   const toggleLike = (postId: number) => {
     setLikedPosts((prev) => {
       const next = new Set(prev)
-      next.has(postId) ? next.delete(postId) : next.add(postId)
+      if (next.has(postId)) {
+        next.delete(postId)
+      } else {
+        next.add(postId)
+      }
       return next
     })
     togglePostLike.mutate(postId, {
       onError: () => {
         setLikedPosts((prev) => {
           const next = new Set(prev)
-          next.has(postId) ? next.delete(postId) : next.add(postId)
+          if (next.has(postId)) {
+            next.delete(postId)
+          } else {
+            next.add(postId)
+          }
           return next
         })
       },
@@ -348,20 +361,21 @@ export function CommunityTab({
             <div key={post.postId}>
               {i > 0 && <div className="mx-4 h-px bg-gray-100" />}
               <div className="px-4 py-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gray-200">
-                    <User className="size-4 text-gray-500" />
+                <Link href={`/community/posts/${post.postId}`} className="block">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gray-200">
+                      <User className="size-4 text-gray-500" />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-sm font-semibold text-slate-800">{post.authorNickname}</span>
+                      <span className="text-xs text-gray-400">{formatRelativeTime(post.createdAt)}</span>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm font-semibold text-slate-800">{post.authorNickname}</span>
-                    <span className="text-xs text-gray-400">{formatRelativeTime(post.createdAt)}</span>
+                  <div className="mt-2.5 pl-11.5">
+                    {post.title && <p className="text-sm font-bold text-slate-900">{post.title}</p>}
+                    {post.content && <p className="mt-0.5 line-clamp-1 text-sm text-slate-600">{post.content}</p>}
                   </div>
-                </div>
-
-                <div className="mt-2.5 pl-11.5">
-                  {post.title && <p className="text-sm font-bold text-slate-900">{post.title}</p>}
-                  {post.content && <p className="mt-0.5 text-sm text-slate-700">{post.content}</p>}
-                </div>
+                </Link>
 
                 <div className="mt-2.5 flex items-center gap-4 pl-11.5">
                   <button onClick={() => toggleLike(post.postId)} className="flex items-center gap-1">
@@ -389,7 +403,7 @@ export function CommunityTab({
                   <Suspense fallback={<div className="mt-2 text-center text-xs text-gray-400">로딩 중...</div>}>
                     <ReplySectionLoader
                       postId={post.postId}
-                      currentUserNickname={currentUserNickname}
+                      currentUserNickname={resolvedCurrentUserNickname}
                     />
                   </Suspense>
                 )}

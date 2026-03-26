@@ -112,10 +112,10 @@ export default async function PortfolioPage() {
           </div>
 
           {/* 오버레이 배지 */}
-          <div className="absolute inset-0 flex items-start justify-center pt-8">
+          <div className="absolute inset-0 flex items-start justify-center pt-10">
             <div className="flex items-center gap-1.5 rounded-full bg-white/90 px-4 py-2 shadow-md">
               <Lock className="size-3.5 text-gray-500" />
-              <span className="text-xs font-medium text-gray-700">로그인이 필요한 메뉴입니다</span>
+              <span className="text-xs font-medium text-gray-700">로그인 후 포트폴리오를 이용할 수 있어요</span>
             </div>
           </div>
         </div>
