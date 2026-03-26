@@ -358,8 +358,8 @@ export function IpoDetailView({ stockId, isLoggedIn, defaultTab }: IpoDetailView
         )}
       </main>
 
-      {/* FAB — 커뮤니티 탭에서만 표시 */}
-      {activeTopTab === '커뮤니티' && (
+      {/* FAB — 커뮤니티 탭 + 로그인 시에만 표시 */}
+      {activeTopTab === '커뮤니티' && isLoggedIn && (
         <button
           onClick={() => setShowComposer(true)}
           className="absolute bottom-4 right-4 z-10 flex size-14 items-center justify-center rounded-full bg-blue-500 text-white shadow-lg transition-colors hover:bg-blue-600"
