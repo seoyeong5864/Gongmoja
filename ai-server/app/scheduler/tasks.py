@@ -1,7 +1,11 @@
 import asyncio
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+
+from sqlalchemy import and_, or_, select
 
 from app.core.database import async_session_factory
+from app.core.database import get_sync_session
+from app.models.db_models import Ipo, IpoAnalysis
 from app.scheduler.celery_app import celery_app
 from app.services.crawler import crawl_38com as _crawl_38com
 from app.services.dart_client import enrich_and_save_ipo_from_dart as _enrich_and_save_ipo_from_dart
@@ -11,6 +15,7 @@ from app.services.ipo_service import (
     enrich_ipo_brokers_from_dart as _enrich_ipo_brokers_from_dart,
 )
 from app.services.kis_client import collect_and_save_kis_ipo as _collect_and_save_kis_ipo
+from app.services.prospectus_summary_service import generate_and_save_prospectus_summary
 
 
 @celery_app.task(bind=True)
@@ -75,5 +80,58 @@ def crawl_38_communication(self):
     """38커뮤니케이션 데이터 수집 배치 (기관경쟁률, 의무보유 등)"""
     try:
         return asyncio.run(_run_crawl_38com())
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+def _select_eligible_ipo_ids_for_analysis(*, limit: int = 0) -> list[int]:
+    now = datetime.now()
+    s = get_sync_session()
+    try:
+        stmt = (
+            select(Ipo.ipo_id)
+            .outerjoin(IpoAnalysis, IpoAnalysis.ipo_id == Ipo.ipo_id)
+            .where(
+                and_(
+                    Ipo.df_end_dt.is_not(None),
+                    Ipo.df_end_dt <= now,
+                    Ipo.inst_comp_rate.is_not(None),
+                    Ipo.pledge_rate.is_not(None),
+                    or_(
+                        IpoAnalysis.ipo_id.is_(None),
+                        IpoAnalysis.prospectus_sum.is_(None),
+                        IpoAnalysis.finance_summary.is_(None),
+                        IpoAnalysis.risk_factors.is_(None),
+                        IpoAnalysis.ai_rating.is_(None),
+                        IpoAnalysis.predict_revenue.is_(None),
+                    ),
+                )
+            )
+            .order_by(Ipo.df_end_dt.desc())
+        )
+        if limit and limit > 0:
+            stmt = stmt.limit(limit)
+        return list(s.execute(stmt).scalars().all())
+    finally:
+        s.close()
+
+
+@celery_app.task(bind=True)
+def generate_ipo_analysis_task(self, limit: int = 0):
+    """수요예측 종료(DF end) 후 데이터가 채워진 IPO를 대상으로 LLM 분석을 생성하고 DB에 저장."""
+    try:
+        ipo_ids = _select_eligible_ipo_ids_for_analysis(limit=limit)
+        if not ipo_ids:
+            return {"status": "ok", "message": "No eligible IPO for analysis", "count": 0}
+
+        ok = 0
+        fail = 0
+        for ipo_id in ipo_ids:
+            try:
+                generate_and_save_prospectus_summary(ipo_id)
+                ok += 1
+            except Exception:
+                fail += 1
+        return {"status": "ok" if fail == 0 else "partial", "count": len(ipo_ids), "ok": ok, "fail": fail}
     except Exception as e:
         return {"status": "error", "message": str(e)}
