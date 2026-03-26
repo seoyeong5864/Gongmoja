@@ -15,6 +15,7 @@ import { PortfolioSummary } from '@/components/portfolio/PortfolioSummary'
 import { OwnedIpoList } from '@/components/portfolio/OwnedIpoList'
 import { RealizedIpoList } from '@/components/portfolio/RealizedIpoList'
 import { MonthlyChart } from '@/components/portfolio/MonthlyChart'
+import { PortfolioConnectWizard } from '@/components/portfolio/PortfolioConnectWizard'
 import { Skeleton } from '@/components/ui/skeleton'
 
 export default async function PortfolioPage() {
@@ -146,6 +147,7 @@ export default async function PortfolioPage() {
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
+      <PortfolioConnectWizard />
       <Suspense fallback={<PortfolioPageSkeleton />}>
         <div className="flex min-h-full flex-col pb-4">
           <PortfolioSummary />
