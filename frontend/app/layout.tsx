@@ -29,10 +29,10 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <head>
-        <meta name="theme-color" content="#3b82f6" />
+        <meta name="theme-color" content="#FFF" />
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
-      <body className={`${pretendard.variable} font-sans antialiased`}>
+      <body className={`${pretendard.variable} antialiased`}>
         <QueryProvider>
           {/* <MswProvider> */}
           {children}
