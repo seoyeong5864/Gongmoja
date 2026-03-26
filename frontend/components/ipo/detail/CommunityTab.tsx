@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { formatRelativeTime } from '@/lib/utils/format'
 import {
   usePosts,
+  usePostDetail,
   useCreatePost,
   useTogglePostLike,
   useReplies,
@@ -261,6 +262,16 @@ function ReplySectionLoader({ postId, currentUserNickname }: ReplySectionProps) 
   )
 }
 
+function PostContent({ postId, title }: { postId: number; title: string }) {
+  const { data } = usePostDetail(postId)
+  return (
+    <div className="mt-2.5 pl-11.5">
+      {title && <p className="text-sm font-bold text-slate-900">{title}</p>}
+      {data?.content && <p className="mt-0.5 text-sm text-slate-700">{data.content}</p>}
+    </div>
+  )
+}
+
 interface CommunityTabProps {
   companyId: number
   isLoggedIn: boolean
@@ -358,10 +369,7 @@ export function CommunityTab({
                   </div>
                 </div>
 
-                <div className="mt-2.5 pl-11.5">
-                  {post.title && <p className="text-sm font-bold text-slate-900">{post.title}</p>}
-                  {post.content && <p className="mt-0.5 text-sm text-slate-700">{post.content}</p>}
-                </div>
+                <PostContent postId={post.postId} title={post.title} />
 
                 <div className="mt-2.5 flex items-center gap-4 pl-11.5">
                   <button onClick={() => toggleLike(post.postId)} className="flex items-center gap-1">
