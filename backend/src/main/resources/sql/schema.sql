@@ -284,10 +284,12 @@ CREATE TABLE `user_ipo` (
 -- 19) token
 -- --------------------------------------------------------
 CREATE TABLE `token` (
+    `token_id`   BIGINT       NOT NULL AUTO_INCREMENT COMMENT '토큰 PK',
     `member_id`  INT          NOT NULL COMMENT '사용자 id',
     `token`      VARCHAR(255) NOT NULL COMMENT '사용자의 토큰',
     `expired_at` DATETIME     NOT NULL COMMENT '토큰 만료일',
-    PRIMARY KEY (`member_id`),
+    PRIMARY KEY (`token_id`),
+    INDEX `idx_token_member_id` (`member_id`),
     CONSTRAINT `fk_token_member` FOREIGN KEY (`member_id`) REFERENCES `member` (`member_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

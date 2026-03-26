@@ -2,6 +2,8 @@ package com.ssafy.ipo.auth.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
@@ -18,6 +20,10 @@ import lombok.NoArgsConstructor;
 public class Token {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(nullable = false)
+    private Long tokenId;
+
     @Column(nullable = false)
     private Integer memberId;
 
@@ -29,10 +35,5 @@ public class Token {
 
     public boolean isExpired() {
         return LocalDateTime.now().isAfter(expiredAt);
-    }
-
-    public void refresh(String token, LocalDateTime expiredAt) {
-        this.token = token;
-        this.expiredAt = expiredAt;
     }
 }
