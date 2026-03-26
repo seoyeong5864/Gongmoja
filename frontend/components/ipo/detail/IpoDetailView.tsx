@@ -245,53 +245,117 @@ export function IpoDetailView({ stockId, isLoggedIn, defaultTab }: IpoDetailView
 
             {activeDetailTab === '공모정보' && (
               <div className="flex flex-col gap-3">
+
+                {/* 공모개요 */}
                 <div className="rounded-2xl bg-white p-4 shadow-sm">
-                  <div className="mb-5 flex items-center gap-2">
+                  <div className="mb-4 flex items-center gap-2">
                     <div className="h-5 w-1 rounded-full bg-blue-500" />
-                    <h3 className="text-sm font-semibold text-slate-800">균등 배정 정보</h3>
+                    <h3 className="text-sm font-semibold text-slate-800">공모개요</h3>
                   </div>
-                  <div className="flex flex-col gap-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-gray-500">확정 공모가</span>
-                      <span className="text-sm font-semibold text-slate-900">
-                        {overview?.finalPrice != null
+                  <div className="flex flex-col">
+                    {[
+                      {
+                        label: '희망공모가',
+                        value: overview?.hopePriceMin != null
+                          ? `${overview.hopePriceMin.toLocaleString()} ~ ${overview.hopePriceMax?.toLocaleString()}원`
+                          : '—',
+                      },
+                      {
+                        label: '확정공모가',
+                        value: overview?.finalPrice != null
                           ? `${overview.finalPrice.toLocaleString()}원`
-                          : overview?.hopePriceMin != null
-                            ? `${overview.hopePriceMin.toLocaleString()} ~ ${overview.hopePriceMax?.toLocaleString()}원 (희망)`
-                            : '미정'}
-                      </span>
-                    </div>
-                    <div className="h-px bg-gray-100" />
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-gray-500">
-                        최소 청약금 ({overview?.minSubQty ?? '—'}주)
-                      </span>
-                      <span className="text-sm font-semibold text-blue-500">
-                        {overview?.minMarginAmt != null
+                          : '—',
+                      },
+                      {
+                        label: '총 공모주식 수',
+                        value: overview?.totalShares != null
+                          ? `${overview.totalShares.toLocaleString()} 주`
+                          : '—',
+                      },
+                      {
+                        label: '공모금액',
+                        value: overview?.totalAmount != null
+                          ? `약 ${Math.round(overview.totalAmount / 100_000_000)}억원`
+                          : '—',
+                      },
+                      {
+                        label: '최소청약주수',
+                        value: overview?.minSubQty != null ? `${overview.minSubQty}주` : '—',
+                      },
+                      {
+                        label: '최소청약증거금',
+                        value: overview?.minMarginAmt != null
                           ? `${overview.minMarginAmt.toLocaleString()}원`
-                          : '미정'}
-                      </span>
+                          : '—',
+                      },
+                      {
+                        label: '환매청구권',
+                        value: overview?.putBackOption == null ? '—' : overview.putBackOption ? '있음' : '없음',
+                      },
+                    ].map(({ label, value }, i) => (
+                      <div key={label}>
+                        {i > 0 && <div className="h-px bg-gray-100" />}
+                        <div className="flex items-center justify-between py-3">
+                          <span className="text-sm text-gray-500">{label}</span>
+                          <span className="text-sm font-semibold text-slate-900">{value}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 수요예측 결과 */}
+                <div className="rounded-2xl bg-white p-4 shadow-sm">
+                  <div className="mb-4 flex items-center gap-2">
+                    <div className="h-5 w-1 rounded-full bg-blue-500" />
+                    <h3 className="text-sm font-semibold text-slate-800">수요예측 결과</h3>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="rounded-xl bg-gray-50 p-3">
+                      <p className="text-xs text-gray-500">참여기관 수</p>
+                      <p className="mt-1.5 text-base font-bold text-slate-900">
+                        {overview?.instPartCnt != null ? `${overview.instPartCnt.toLocaleString()}곳` : '—'}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-gray-50 p-3">
+                      <p className="text-xs text-gray-500">기관 경쟁률</p>
+                      <p className="mt-1.5 text-base font-bold text-blue-500">
+                        {overview?.instCompRate != null ? `${overview.instCompRate} : 1` : '—'}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-gray-50 p-3">
+                      <p className="text-xs text-gray-500">의무보유 확약 비율</p>
+                      <p className="mt-1.5 text-base font-bold text-slate-900">
+                        {overview?.pledgeRate != null ? `${overview.pledgeRate}%` : '—'}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-gray-50 p-3">
+                      <p className="text-xs text-gray-500">유통가능물량 비율</p>
+                      <p className="mt-1.5 text-base font-bold text-slate-900">
+                        {overview?.circulatingRate != null ? `${overview.circulatingRate}%` : '—'}
+                      </p>
                     </div>
                   </div>
                 </div>
 
+                {/* 주관사별 배정물량 */}
                 {(overview?.brokerAllocations?.length ?? 0) > 0 && (
                   <div className="rounded-2xl bg-white p-4 shadow-sm">
-                    <div className="mb-5 flex items-center gap-2">
+                    <div className="mb-4 flex items-center gap-2">
                       <div className="h-5 w-1 rounded-full bg-blue-500" />
-                      <h3 className="text-sm font-semibold text-slate-800">주관사 경쟁률</h3>
+                      <h3 className="text-sm font-semibold text-slate-800">주관사별 배정물량</h3>
                     </div>
-                    <div className="flex flex-col gap-3">
+                    <div className="flex flex-col">
                       {overview!.brokerAllocations.map((broker, i) => {
                         const color = BROKER_COLORS[i % BROKER_COLORS.length]
                         return (
                           <div key={broker.brokerId}>
-                            {i > 0 && <div className="mb-3 h-px bg-gray-100" />}
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2.5">
+                            {i > 0 && <div className="h-px bg-gray-100" />}
+                            <div className="flex items-center justify-between py-3">
+                              <div className="flex items-center gap-3">
                                 <div
                                   className={cn(
-                                    'flex size-9 items-center justify-center rounded-full text-sm font-bold',
+                                    'flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold',
                                     color.bg,
                                     color.text,
                                   )}
@@ -299,21 +363,17 @@ export function IpoDetailView({ stockId, isLoggedIn, defaultTab }: IpoDetailView
                                   {broker.brokerName.charAt(0)}
                                 </div>
                                 <div>
-                                  <span className="text-sm font-medium text-slate-800">
-                                    {broker.brokerName}
-                                  </span>
-                                  <p className="text-xs text-gray-400">{broker.competitionRateLabel}</p>
+                                  <p className="text-sm font-semibold text-slate-800">{broker.brokerName}</p>
+                                  <p className="text-xs text-gray-400">
+                                    배정: {broker.allocatedQty != null ? `${broker.allocatedQty.toLocaleString()}주` : '—'}
+                                  </p>
                                 </div>
                               </div>
-                              <div className="flex flex-col items-end">
-                                <span className="text-sm font-bold text-slate-900">
-                                  {broker.competitionRate != null
-                                    ? `${broker.competitionRate} : 1`
-                                    : '미정'}
-                                </span>
-                                <span className="text-xs text-gray-400">
-                                  배정물량: {broker.allocatedQty?.toLocaleString() ?? '—'}주
-                                </span>
+                              <div className="text-right">
+                                <p className="text-sm font-bold text-blue-500">
+                                  {broker.competitionRate != null ? `${broker.competitionRate} : 1` : '—'}
+                                </p>
+                                <p className="text-xs text-gray-400">실시간 경쟁률</p>
                               </div>
                             </div>
                           </div>
@@ -322,6 +382,7 @@ export function IpoDetailView({ stockId, isLoggedIn, defaultTab }: IpoDetailView
                     </div>
                   </div>
                 )}
+
               </div>
             )}
 
