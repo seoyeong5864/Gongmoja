@@ -7,6 +7,7 @@ export interface PortfolioReport {
 
 /** GET /portfolio/owned → result.ownedSubscriptions */
 export interface OwnedIpo {
+  ipoId: number
   companyName: string
   expectedProfit: number // 예상 수익금
   profitRate: number // 예상 수익률 (%)
@@ -17,6 +18,7 @@ export interface OwnedIpo {
 
 /** GET /portfolio/realized → result.realizedSubscriptions */
 export interface RealizedIpo {
+  ipoId: number
   companyName: string
   realizedProfit: number // 실현 수익금
   profitRate: number // 실현 수익률 (%)

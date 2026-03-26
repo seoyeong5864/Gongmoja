@@ -9,16 +9,13 @@ export function OwnedIpoList() {
 
   return (
     <section className="px-4 pt-6">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3">
         <span className="text-sm font-bold text-gray-900">• 보유 중인 공모 청약</span>
-        <Link href="/portfolio/owned" className="text-xs text-gray-400">
-          더보기
-        </Link>
       </div>
 
       <div className="flex flex-col gap-3">
         {items.map((item) => (
-          <div key={item.companyName} className="rounded-2xl bg-white p-4">
+          <Link key={item.ipoId} href={`/ipo/${item.ipoId}`} className="block rounded-2xl bg-white p-4">
             <div className="flex items-start justify-between">
               <div>
                 <p className="font-semibold text-gray-900">{item.companyName}</p>
@@ -43,7 +40,7 @@ export function OwnedIpoList() {
               <DetailItem label="현재가" value={formatAmount(item.currentPrice)} />
               <DetailItem label="배정" value={`${item.allocationQuantity}주`} />
             </div>
-          </div>
+          </Link>
         ))}
 
         {items.length === 0 && (
