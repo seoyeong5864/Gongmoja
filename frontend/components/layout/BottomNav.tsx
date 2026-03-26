@@ -16,7 +16,7 @@ export function BottomNav() {
   const pathname = usePathname()
 
   return (
-    <nav className="flex shrink-0 border-t bg-white">
+    <nav className="flex shrink-0 border-t bg-white pb-4">
       {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
         const isActive = pathname === href
         return (
