@@ -9,7 +9,7 @@ class ApiClient {
 
     return {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(token ? { Cookie: `SESSION_TOKEN=${token}` } : {}),
     }
   }
 
