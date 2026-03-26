@@ -33,7 +33,7 @@ function formatDate(dt: string | null | undefined): string {
   return `${mm}.${dd}`
 }
 
-function buildTimeline(header: { dfEndDt: string | null; subStartDt: string | null; subEndDt: string | null; refundDt: string | null; listingDt: string | null } | undefined) {
+function buildTimeline(header: { dfStartDt: string | null; dfEndDt: string | null; subStartDt: string | null; subEndDt: string | null; refundDt: string | null; listingDt: string | null } | undefined) {
   const now = new Date()
 
   const steps = [
@@ -45,9 +45,12 @@ function buildTimeline(header: { dfEndDt: string | null; subStartDt: string | nu
 
   return steps.map((s) => {
     const date = s.dt ? new Date(s.dt) : null
-    const completed = date ? now > date && s.step < 4 : false
+    const completed = date ? now > date : false
     const active = (() => {
-      if (s.step === 1) return !completed && !!date && now <= date
+      if (s.step === 1) {
+        const dfStart = header?.dfStartDt ? new Date(header.dfStartDt) : null
+        return dfStart && date ? now >= dfStart && now <= date : false
+      }
       if (s.step === 2) {
         const subStart = header?.subStartDt ? new Date(header.subStartDt) : null
         const subEnd = header?.subEndDt ? new Date(header.subEndDt) : null
