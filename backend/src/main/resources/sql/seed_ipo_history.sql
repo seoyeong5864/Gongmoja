@@ -1,4 +1,5 @@
 -- Generated Seed SQL for IPO Dashboard
+SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- Table: company
