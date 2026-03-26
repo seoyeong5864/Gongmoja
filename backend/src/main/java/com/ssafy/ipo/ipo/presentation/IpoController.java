@@ -70,7 +70,6 @@ public class IpoController {
             @OptionalMemberId Integer memberId,
             @RequestParam(required = false) Integer year,
             @RequestParam(required = false) Integer month) {
-        log.info(memberId.toString());
         return ApiResponse.onSuccess(ipoService.getMonthlyIpos(memberId,year,month));
     }
 }
