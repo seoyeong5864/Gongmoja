@@ -2,12 +2,13 @@ import { cookies } from 'next/headers'
 import { Suspense } from 'react'
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
 import Link from 'next/link'
-import { Bell, Lock } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getQueryClient } from '@/lib/get-query-client'
 import { notificationKeys } from '@/lib/query-keys'
 import { getNotifications } from '@/lib/api/notification'
 import { NotificationList } from '@/components/notifications/NotificationList'
+import { BackButton } from '@/components/layout/BackButton'
 
 export default async function NotificationsPage() {
   const cookieStore = await cookies()
@@ -17,7 +18,7 @@ export default async function NotificationsPage() {
     return (
       <div className="flex flex-1 flex-col overflow-hidden">
         <header className="flex shrink-0 items-center bg-white px-4 py-3">
-          <div className="size-8" />
+          <BackButton />
           <h1 className="flex-1 text-center text-base font-bold text-gray-900">알림</h1>
           <div className="size-8" />
         </header>
