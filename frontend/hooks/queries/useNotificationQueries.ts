@@ -49,6 +49,7 @@ export function useUnreadCount() {
         .get<SpringApiResponse<NotificationItem[]>>('/notifications')
         .then((r) => r.result.filter((n) => !n.isRead).length),
     staleTime: 1000 * 30,
+    refetchOnWindowFocus: true,
   })
 }
 
