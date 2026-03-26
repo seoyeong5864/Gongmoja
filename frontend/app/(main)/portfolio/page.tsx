@@ -95,9 +95,9 @@ export default async function PortfolioPage() {
             <section className="mt-4">
               <h2 className="mb-4 text-sm font-bold text-gray-900">월별 참여 현황</h2>
               <div className="rounded-2xl bg-white p-4">
-                <div className="flex items-end gap-1" style={{ height: 130 }}>
+                <div className="flex h-[130px] items-end gap-1">
                   {[2, 3, 5, 3, 4, 1, 2, 4, 3, 5, 2, 3].map((v, i) => (
-                    <div key={i} className="flex flex-1 flex-col items-center justify-end" style={{ height: '100%' }}>
+                    <div key={i} className="flex h-full flex-1 flex-col items-center justify-end">
                       <div className="w-full max-w-8 rounded-t-md bg-blue-100" style={{ height: v * 16 }} />
                     </div>
                   ))}

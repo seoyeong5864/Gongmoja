@@ -16,7 +16,7 @@ export function MonthlyChart() {
 
       <div className="rounded-2xl bg-white p-4">
         {/* 바 차트 영역 */}
-        <div className="flex items-end gap-1" style={{ height: BAR_MAX_HEIGHT + 30 }}>
+        <div className="flex h-[130px] items-end gap-1">
           {history.map((item) => {
             const barHeight = Math.max(
               (item.participationCount / maxCount) * BAR_MAX_HEIGHT,
@@ -27,8 +27,7 @@ export function MonthlyChart() {
             return (
               <div
                 key={item.month}
-                className="flex flex-1 flex-col items-center justify-end"
-                style={{ height: '100%' }}
+                className="flex h-full flex-1 flex-col items-center justify-end"
               >
                 {/* 참여 횟수 */}
                 <span className="mb-1 text-xs text-gray-400">

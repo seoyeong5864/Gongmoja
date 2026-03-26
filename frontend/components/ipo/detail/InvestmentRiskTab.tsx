@@ -5,7 +5,7 @@ import { AlertCircle, TrendingDown, Info, CircleCheck, CircleMinus, AlertTriangl
 type RiskGrade = '추천' | '보통' | '위험'
 
 const GRADE_CONFIG: Record<RiskGrade, {
-  bgColor: string
+  bgClass: string
   iconBg: string
   iconColor: string
   textColor: string
@@ -13,7 +13,7 @@ const GRADE_CONFIG: Record<RiskGrade, {
   Icon: typeof CircleCheck
 }> = {
   추천: {
-    bgColor: '#F0FFF4',
+    bgClass: 'bg-green-50',
     iconBg: 'bg-emerald-100',
     iconColor: 'text-emerald-500',
     textColor: 'text-emerald-500',
@@ -21,7 +21,7 @@ const GRADE_CONFIG: Record<RiskGrade, {
     Icon: CircleCheck,
   },
   보통: {
-    bgColor: '#FFF9F0',
+    bgClass: 'bg-amber-50',
     iconBg: 'bg-amber-100',
     iconColor: 'text-amber-500',
     textColor: 'text-amber-500',
@@ -29,7 +29,7 @@ const GRADE_CONFIG: Record<RiskGrade, {
     Icon: CircleMinus,
   },
   위험: {
-    bgColor: '#FFF0F0',
+    bgClass: 'bg-rose-50',
     iconBg: 'bg-rose-100',
     iconColor: 'text-rose-500',
     textColor: 'text-rose-500',
@@ -106,7 +106,7 @@ export function InvestmentRiskTab({ isLoggedIn, analysis }: InvestmentRiskTabPro
         </div>
 
         {/* 종합 등급 카드 */}
-        <div className="relative overflow-hidden rounded-xl p-4" style={{ backgroundColor: grade.bgColor }}>
+        <div className={`relative overflow-hidden rounded-xl p-4 ${grade.bgClass}`}>
           {/* 배경 워터마크 */}
           <div className="absolute -bottom-3 -right-3 opacity-[0.15]">
             <GradeIcon className={`size-28 ${grade.watermarkColor}`} strokeWidth={1.5} />
