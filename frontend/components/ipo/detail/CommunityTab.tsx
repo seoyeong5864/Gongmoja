@@ -360,6 +360,7 @@ export function CommunityTab({
 
                 <div className="mt-2.5 pl-11.5">
                   {post.title && <p className="text-sm font-bold text-slate-900">{post.title}</p>}
+                  {post.content && <p className="mt-0.5 text-sm text-slate-700">{post.content}</p>}
                 </div>
 
                 <div className="mt-2.5 flex items-center gap-4 pl-11.5">
@@ -432,11 +433,6 @@ export function CommunityTab({
                     <p className="text-xs leading-relaxed text-gray-500">
                       광고, 비난, 도배성 글을 남기면 영구적으로 활동이 제한될 수 있어요.
                       건강한 커뮤니티 문화를 함께 만들어가요.
-                    </p>
-                    <p className="mt-1.5 text-xs text-gray-500">
-                      자세한 내용은{' '}
-                      <span className="cursor-pointer text-blue-500 underline">커뮤니티 이용규칙</span>
-                      을 참고해주세요.
                     </p>
                   </div>
                   <textarea
