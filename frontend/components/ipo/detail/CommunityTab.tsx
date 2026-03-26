@@ -362,6 +362,7 @@ export function CommunityTab({
                   </div>
                   <div className="mt-2.5 pl-11.5">
                     {post.title && <p className="text-sm font-bold text-slate-900">{post.title}</p>}
+                    {post.content && <p className="mt-0.5 line-clamp-1 text-sm text-slate-600">{post.content}</p>}
                   </div>
                 </Link>
 

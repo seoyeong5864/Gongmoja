@@ -2,6 +2,7 @@ export interface PostListItem {
   postId: number
   companyName: string
   title: string
+  content: string | null
   authorNickname: string
   likeCount: number
   commentCount: number
