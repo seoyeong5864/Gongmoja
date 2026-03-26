@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
-import { PieChart, Bell, MessageSquare, Download } from 'lucide-react'
+import { PieChart, Bell, Sparkles, Download } from 'lucide-react'
 import { BASE_URL } from '@/lib/api-client-browser'
 
 export function LoginForm() {
@@ -53,7 +53,7 @@ export function LoginForm() {
         {/* 로그인 없이 사용하기 */}
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => router.push('/home')}
           className="flex h-14 w-full cursor-pointer items-center justify-center rounded-full border border-gray-300 bg-white text-base font-bold text-slate-700 shadow-sm transition-colors hover:bg-gray-50"
         >
           로그인 없이 사용하기
@@ -64,8 +64,7 @@ export function LoginForm() {
           href="/install"
           className="flex items-center justify-center gap-1.5 py-2 text-sm text-slate-400"
         >
-          <Download className="size-3.5" />
-          홈 화면에 앱 추가하기
+          <Download className="size-3.5" />홈 화면에 앱 추가하기
         </Link>
       </div>
 
@@ -89,6 +88,18 @@ export function LoginForm() {
               </span>
             </div>
 
+            {/* AI 추천 */}
+            <div className="flex flex-col items-center gap-2">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-purple-50">
+                <Sparkles className="h-5 w-5 text-purple-500" />
+              </div>
+              <span className="text-center text-[11px] leading-tight font-medium text-slate-900">
+                AI
+                <br />
+                추천
+              </span>
+            </div>
+
             {/* 실시간 알림 */}
             <div className="flex flex-col items-center gap-2">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50">
@@ -98,18 +109,6 @@ export function LoginForm() {
                 실시간
                 <br />
                 알림
-              </span>
-            </div>
-
-            {/* 커뮤니티 활동 */}
-            <div className="flex flex-col items-center gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-50">
-                <MessageSquare className="h-5 w-5 text-green-600" />
-              </div>
-              <span className="text-center text-[11px] leading-tight font-medium text-slate-900">
-                커뮤니티
-                <br />
-                활동
               </span>
             </div>
           </div>
