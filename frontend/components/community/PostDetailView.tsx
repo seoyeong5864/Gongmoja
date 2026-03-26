@@ -1,52 +1,118 @@
 'use client'
 
-import { Suspense, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, Heart, User, CornerDownRight } from 'lucide-react'
+import { ChevronLeft, Heart, User, CornerDownRight, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { cn } from '@/lib/utils'
 import { formatRelativeTime } from '@/lib/utils/format'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { usePostDetail, useReplies, useCreateReply, useToggleReplyLike, communityKeys } from '@/hooks/queries/useCommunityQueries'
+import {
+  usePostDetail,
+  useReplies,
+  useCreateReply,
+  useUpdateReply,
+  useDeleteReply,
+  useToggleReplyLike,
+  communityKeys,
+} from '@/hooks/queries/useCommunityQueries'
+import { useMemberName } from '@/hooks/queries/useMemberQueries'
 import { apiBrowser } from '@/lib/api-client-browser'
 import type { SpringApiResponse } from '@/types/api'
 
 function renderContent(content: string) {
   const parts = content.split(/(@\S+)/g)
   return parts.map((part, i) =>
-    part.startsWith('@')
-      ? <span key={i} className="font-medium text-blue-500">{part}</span>
-      : <span key={i}>{part}</span>
+    part.startsWith('@') ? (
+      <span key={i} className="font-medium text-blue-500">
+        {part}
+      </span>
+    ) : (
+      <span key={i}>{part}</span>
+    ),
   )
 }
 
-function ReplySection({ postId }: { postId: number }) {
+function ReplySection({
+  postId,
+  currentUserNickname,
+}: {
+  postId: number
+  currentUserNickname?: string
+}) {
   const { data: replies } = useReplies(postId)
   const [inputValue, setInputValue] = useState('')
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [editContent, setEditContent] = useState('')
+  const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [openMenuId, setOpenMenuId] = useState<number | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
+
   const createReply = useCreateReply(postId)
+  const updateReply = useUpdateReply(postId)
+  const deleteReply = useDeleteReply(postId)
   const toggleLike = useToggleReplyLike(postId)
+
+  useEffect(() => {
+    if (openMenuId === null) return
+
+    const handleOutsideClick = () => setOpenMenuId(null)
+    document.addEventListener('click', handleOutsideClick)
+
+    return () => document.removeEventListener('click', handleOutsideClick)
+  }, [openMenuId])
 
   const isReplyMode = inputValue.startsWith('@')
 
   const handleReply = (username: string) => {
     setInputValue(`@${username} `)
-    setTimeout(() => {
-      if (inputRef.current) {
-        inputRef.current.focus()
-        inputRef.current.setSelectionRange(inputRef.current.value.length, inputRef.current.value.length)
-      }
+    window.setTimeout(() => {
+      if (!inputRef.current) return
+      inputRef.current.focus()
+      inputRef.current.setSelectionRange(inputRef.current.value.length, inputRef.current.value.length)
     }, 50)
   }
 
   const handleSubmit = () => {
     const text = inputValue.trim()
     if (!text) return
-    createReply.mutate({ postId, content: text }, { onSuccess: () => setInputValue('') })
+
+    createReply.mutate(
+      { postId, content: text },
+      {
+        onSuccess: () => setInputValue(''),
+      },
+    )
+  }
+
+  const handleEditSave = () => {
+    if (editingId === null) return
+
+    const trimmedContent = editContent.trim()
+    if (!trimmedContent) return
+
+    updateReply.mutate(
+      { replyId: editingId, content: trimmedContent },
+      {
+        onSuccess: () => {
+          setEditingId(null)
+          setEditContent('')
+        },
+      },
+    )
+  }
+
+  const handleDeleteConfirm = () => {
+    if (deletingId === null) return
+
+    deleteReply.mutate(deletingId, {
+      onSuccess: () => setDeletingId(null),
+    })
   }
 
   return (
     <div className="border-t border-gray-100 px-4 pt-4">
       <p className="mb-3 text-xs font-medium text-gray-500">댓글 {replies.length}개</p>
+
       <div className="flex items-center gap-2">
         <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gray-200">
           <User className="size-4 text-gray-500" />
@@ -58,7 +124,7 @@ function ReplySection({ postId }: { postId: number }) {
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
-            placeholder="댓글로 의견을 남겨보세요"
+            placeholder="댓글을 입력해주세요"
             className={cn(
               'flex-1 bg-transparent text-xs outline-none placeholder:text-gray-400',
               isReplyMode ? 'text-blue-500' : 'text-gray-700',
@@ -70,55 +136,173 @@ function ReplySection({ postId }: { postId: number }) {
           disabled={createReply.isPending}
           className="rounded-xl bg-blue-500 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
         >
-          남기기
+          등록
         </button>
       </div>
 
       <div className="mt-4 flex flex-col gap-4 pb-6">
-        {replies.map((reply) => (
-          <div key={reply.replyId} className="flex gap-2.5">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gray-200">
-              <User className="size-4 text-gray-500" />
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-semibold text-slate-800">{reply.authorNickname}</span>
-                <span className="text-xs text-gray-400">{formatRelativeTime(reply.createdAt)}</span>
+        {replies.map((reply) => {
+          const isAuthor = currentUserNickname != null && reply.authorNickname === currentUserNickname
+
+          return (
+            <div key={reply.replyId} className="flex gap-2.5">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gray-200">
+                <User className="size-4 text-gray-500" />
               </div>
-              <p className="mt-0.5 text-xs text-slate-700">{renderContent(reply.content)}</p>
-              <div className="mt-1.5 flex items-center gap-3">
-                <button onClick={() => toggleLike.mutate(reply.replyId)} className="flex items-center gap-0.5">
-                  <Heart className={cn('size-3 transition-colors', reply.isLiked ? 'fill-rose-500 text-rose-500' : 'text-gray-400')} />
-                  {reply.likeCount > 0 && (
-                    <span className={cn('text-xs', reply.isLiked ? 'text-rose-500' : 'text-gray-400')}>
-                      {reply.likeCount}
-                    </span>
+              <div className="flex-1">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-semibold text-slate-800">{reply.authorNickname}</span>
+                    {isAuthor && (
+                      <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-500">작성자</span>
+                    )}
+                    <span className="text-xs text-gray-400">{formatRelativeTime(reply.createdAt)}</span>
+                  </div>
+
+                  {isAuthor ? (
+                    <div className="relative">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setOpenMenuId((prev) => (prev === reply.replyId ? null : reply.replyId))
+                        }}
+                      >
+                        <MoreHorizontal className="size-4 text-gray-400" />
+                      </button>
+
+                      {openMenuId === reply.replyId && (
+                        <div
+                          className="absolute right-0 top-5 z-20 min-w-25 rounded-xl bg-white py-1 shadow-lg ring-1 ring-gray-100"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            onClick={() => {
+                              setEditingId(reply.replyId)
+                              setEditContent(reply.content)
+                              setOpenMenuId(null)
+                            }}
+                            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
+                          >
+                            <Pencil className="size-4 text-gray-400" />
+                            수정
+                          </button>
+                          <div className="mx-3 h-px bg-gray-100" />
+                          <button
+                            onClick={() => {
+                              setDeletingId(reply.replyId)
+                              setOpenMenuId(null)
+                            }}
+                            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
+                          >
+                            <Trash2 className="size-4 text-gray-400" />
+                            삭제
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <MoreHorizontal className="size-4 text-gray-400" />
                   )}
-                </button>
-                <button
-                  onClick={() => handleReply(reply.authorNickname)}
-                  className="flex items-center gap-1 text-xs text-gray-400 hover:text-blue-500"
-                >
-                  <CornerDownRight className="size-3" />
-                  답글달기
-                </button>
+                </div>
+
+                {editingId === reply.replyId ? (
+                  <div className="mt-1.5">
+                    <div className="flex items-center gap-2 rounded-xl bg-gray-100 px-3 py-2">
+                      <input
+                        autoFocus
+                        type="text"
+                        value={editContent}
+                        onChange={(e) => setEditContent(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleEditSave()
+                          if (e.key === 'Escape') {
+                            setEditingId(null)
+                            setEditContent('')
+                          }
+                        }}
+                        className="flex-1 bg-transparent text-xs text-gray-700 outline-none"
+                      />
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between">
+                      <span className="text-xs text-blue-500">취소하려면 Esc를 누르세요</span>
+                      <button
+                        onClick={handleEditSave}
+                        disabled={updateReply.isPending}
+                        className="rounded-lg bg-blue-500 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-600 disabled:opacity-50"
+                      >
+                        저장
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-0.5 text-xs text-slate-700">{renderContent(reply.content)}</p>
+                )}
+
+                <div className="mt-1.5 flex items-center gap-3">
+                  <button onClick={() => toggleLike.mutate(reply.replyId)} className="flex items-center gap-0.5">
+                    <Heart
+                      className={cn(
+                        'size-3 transition-colors',
+                        reply.isLiked ? 'fill-rose-500 text-rose-500' : 'text-gray-400',
+                      )}
+                    />
+                    {reply.likeCount > 0 && (
+                      <span className={cn('text-xs', reply.isLiked ? 'text-rose-500' : 'text-gray-400')}>
+                        {reply.likeCount}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    onClick={() => handleReply(reply.authorNickname)}
+                    className="flex items-center gap-1 text-xs text-gray-400 hover:text-blue-500"
+                  >
+                    <CornerDownRight className="size-3" />
+                    답글달기
+                  </button>
+                </div>
               </div>
+            </div>
+          )
+        })}
+      </div>
+
+      {deletingId !== null && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 px-6 pb-8">
+          <div className="w-full max-w-97.5 rounded-2xl bg-white p-6">
+            <h3 className="text-base font-bold text-slate-900">이 댓글을 삭제할까요?</h3>
+            <p className="mt-1 text-sm text-gray-500">삭제한 댓글은 다시 되살릴 수 없어요.</p>
+            <div className="mt-5 flex gap-3">
+              <button
+                onClick={() => setDeletingId(null)}
+                className="flex-1 rounded-xl bg-gray-100 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-200"
+              >
+                닫기
+              </button>
+              <button
+                onClick={handleDeleteConfirm}
+                disabled={deleteReply.isPending}
+                className="flex-1 rounded-xl bg-rose-400 py-3 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+              >
+                삭제하기
+              </button>
             </div>
           </div>
-        ))}
-      </div>
+        </div>
+      )}
     </div>
   )
 }
 
 interface PostDetailViewProps {
   postId: number
+  isLoggedIn: boolean
 }
 
-export function PostDetailView({ postId }: PostDetailViewProps) {
+export function PostDetailView({ postId, isLoggedIn }: PostDetailViewProps) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const { data: post } = usePostDetail(postId)
+  const { data: currentUserNickname } = useMemberName(isLoggedIn)
 
   const toggleLike = useMutation({
     mutationFn: () => apiBrowser.post<SpringApiResponse<string>>(`/community/posts/${postId}/like`, {}),
@@ -138,7 +322,7 @@ export function PostDetailView({ postId }: PostDetailViewProps) {
         >
           <ChevronLeft className="size-5 text-gray-700" />
         </button>
-        <h1 className="flex-1 text-center text-base font-bold text-gray-900">게시글</h1>
+        <h1 className="flex-1 text-center text-base font-bold text-gray-900">커뮤니티</h1>
         <div className="size-8" />
       </header>
 
@@ -154,9 +338,7 @@ export function PostDetailView({ postId }: PostDetailViewProps) {
             </div>
           </div>
 
-          {post.title && (
-            <h2 className="mt-4 text-base font-bold text-slate-900">{post.title}</h2>
-          )}
+          {post.title && <h2 className="mt-4 text-base font-bold text-slate-900">{post.title}</h2>}
           <p className={cn('text-sm leading-relaxed text-slate-700', post.title ? 'mt-2' : 'mt-4')}>
             {post.content}
           </p>
@@ -164,7 +346,10 @@ export function PostDetailView({ postId }: PostDetailViewProps) {
           <div className="mt-4 flex items-center gap-1">
             <button onClick={() => toggleLike.mutate()} className="flex items-center gap-1">
               <Heart
-                className={cn('size-4 transition-colors', post.isLiked ? 'fill-rose-500 text-rose-500' : 'text-gray-400')}
+                className={cn(
+                  'size-4 transition-colors',
+                  post.isLiked ? 'fill-rose-500 text-rose-500' : 'text-gray-400',
+                )}
               />
               <span className="text-xs text-gray-400">{post.likeCount}</span>
             </button>
@@ -172,7 +357,7 @@ export function PostDetailView({ postId }: PostDetailViewProps) {
         </div>
 
         <Suspense fallback={<div className="px-4 py-3 text-center text-xs text-gray-400">댓글 로딩 중...</div>}>
-          <ReplySection postId={postId} />
+          <ReplySection postId={postId} currentUserNickname={currentUserNickname} />
         </Suspense>
       </main>
     </div>
