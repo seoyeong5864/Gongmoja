@@ -50,15 +50,17 @@ export function NotificationSettingsView() {
   const alarmTarget = getAlarmTarget(settings)
 
   const handleAlarmTargetChange = (target: AlarmTarget) => {
+    const { updatedAt: _, ...rest } = settings
     if (target === 'all') {
-      updateSettings({ ipoAll: true, ipoWatchlist: false })
+      updateSettings({ ...rest, ipoAll: true, ipoWatchlist: false })
     } else {
-      updateSettings({ ipoAll: false, ipoWatchlist: true })
+      updateSettings({ ...rest, ipoAll: false, ipoWatchlist: true })
     }
   }
 
   const handleToggle = (key: keyof Omit<NotificationSettings, 'updatedAt' | 'ipoAll' | 'ipoWatchlist'>) => {
-    updateSettings({ [key]: !settings[key] })
+    const { updatedAt: _, ...rest } = settings
+    updateSettings({ ...rest, [key]: !settings[key] })
   }
 
   return (
