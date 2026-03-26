@@ -22,7 +22,7 @@ export function useUpdateNotificationSettings() {
   return useMutation({
     mutationFn: (data: NotificationSettingsUpdate) =>
       apiBrowser
-        .patch<SpringApiResponse<NotificationSettings>>('/notifications/settings', data)
+        .post<SpringApiResponse<NotificationSettings>>('/notifications/settings', data)
         .then((res) => res.result),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: notificationKeys.settings() })

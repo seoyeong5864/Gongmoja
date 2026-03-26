@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { User, ChevronRight, BadgeCheck, Clock, Bell, Landmark, Lock } from 'lucide-react'
-import { useLogout } from '@/hooks/queries/useMemberQueries'
+import { useLogout, useMemberName } from '@/hooks/queries/useMemberQueries'
 
 const MENU_ITEMS = [
   {
@@ -21,7 +21,7 @@ const MENU_ITEMS = [
     icon: Bell,
     label: '알림 내역 관리',
     sub: null,
-    href: '/notifications',
+    href: '/notifications/settings',
   },
   {
     icon: Landmark,
@@ -37,6 +37,7 @@ interface SettingsViewProps {
 
 export function SettingsView({ isLoggedIn }: SettingsViewProps) {
   const { mutate: logout, isPending } = useLogout()
+  const { data: memberName } = useMemberName(isLoggedIn)
 
   if (!isLoggedIn) {
     return (
@@ -74,7 +75,7 @@ export function SettingsView({ isLoggedIn }: SettingsViewProps) {
                       <User className="size-5 text-gray-400" />
                     </div>
                     <div>
-                      <p className="text-sm font-bold text-slate-900">홍길동</p>
+                      <p className="text-sm font-bold text-slate-900">{memberName ?? '홍길동'}</p>
                     </div>
                   </div>
                   <div className="mt-3 flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2">

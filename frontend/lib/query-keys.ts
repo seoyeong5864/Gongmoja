@@ -26,3 +26,8 @@ export const badgeKeys = {
   all: ['badge'] as const,
   list: () => [...badgeKeys.all, 'list'] as const,
 }
+
+export const memberKeys = {
+  all: ['member'] as const,
+  name: () => [...memberKeys.all, 'name'] as const,
+}
