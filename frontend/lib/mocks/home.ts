@@ -174,6 +174,7 @@ export const mockMonthlySchedules: IpoScheduleResult = {
 
 export const mockOwnedIpos: OwnedIpo[] = [
   {
+    ipoId: 1,
     companyName: '에이아이봇 (AI Bot)',
     expectedProfit: 9020,
     profitRate: 20,
@@ -185,6 +186,7 @@ export const mockOwnedIpos: OwnedIpo[] = [
 
 export const mockRealizedIpos: RealizedIpo[] = [
   {
+    ipoId: 2,
     companyName: '반도체시스템즈',
     realizedProfit: 10080,
     profitRate: 42,
@@ -193,6 +195,7 @@ export const mockRealizedIpos: RealizedIpo[] = [
     allocationQuantity: 2,
   },
   {
+    ipoId: 3,
     companyName: '바이오로직스',
     realizedProfit: -2500,
     profitRate: -5,
