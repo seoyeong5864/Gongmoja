@@ -1,8 +1,9 @@
 'use client'
 
-import { useSuspenseQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useSuspenseQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   fetchPosts,
+  fetchPostDetail,
   fetchReplies,
   createPost,
   createReply,
@@ -15,6 +16,7 @@ import {
 export const communityKeys = {
   all: ['community'] as const,
   posts: (companyId: number) => [...communityKeys.all, 'posts', companyId] as const,
+  post: (postId: number) => [...communityKeys.all, 'post', postId] as const,
   replies: (postId: number) => [...communityKeys.all, 'replies', postId] as const,
 }
 
@@ -23,6 +25,14 @@ export function usePosts(companyId: number) {
     queryKey: communityKeys.posts(companyId),
     queryFn: () => fetchPosts(companyId),
     staleTime: 1000 * 30,
+  })
+}
+
+export function usePostDetail(postId: number) {
+  return useQuery({
+    queryKey: communityKeys.post(postId),
+    queryFn: () => fetchPostDetail(postId),
+    staleTime: 1000 * 60,
   })
 }
 

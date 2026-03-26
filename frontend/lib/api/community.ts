@@ -9,6 +9,13 @@ export async function fetchPosts(companyId: number): Promise<PostListItem[]> {
   return res.result
 }
 
+export async function fetchPostDetail(postId: number): Promise<{ content: string }> {
+  const res = await apiBrowser.get<SpringApiResponse<{ content: string }>>(
+    `/community/posts/${postId}`,
+  )
+  return res.result
+}
+
 export async function fetchReplies(postId: number): Promise<ReplyItem[]> {
   const res = await apiBrowser.get<SpringApiResponse<ReplyItem[]>>(
     `/community/posts/${postId}/replies`,
