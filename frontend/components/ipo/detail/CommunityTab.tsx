@@ -15,6 +15,7 @@ import {
   useDeleteReply,
   useToggleReplyLike,
 } from '@/hooks/queries/useCommunityQueries'
+import { useMemberName } from '@/hooks/queries/useMemberQueries'
 
 function renderContent(content: string) {
   const parts = content.split(/(@\S+)/g)
@@ -286,20 +287,30 @@ export function CommunityTab({
   const [composerContent, setComposerContent] = useState('')
 
   const { data: posts } = usePosts(companyId)
+  const { data: memberName } = useMemberName(_isLoggedIn)
   const createPost = useCreatePost(companyId)
   const togglePostLike = useTogglePostLike(companyId)
+  const resolvedCurrentUserNickname = currentUserNickname ?? memberName
 
   const toggleLike = (postId: number) => {
     setLikedPosts((prev) => {
       const next = new Set(prev)
-      next.has(postId) ? next.delete(postId) : next.add(postId)
+      if (next.has(postId)) {
+        next.delete(postId)
+      } else {
+        next.add(postId)
+      }
       return next
     })
     togglePostLike.mutate(postId, {
       onError: () => {
         setLikedPosts((prev) => {
           const next = new Set(prev)
-          next.has(postId) ? next.delete(postId) : next.add(postId)
+          if (next.has(postId)) {
+            next.delete(postId)
+          } else {
+            next.add(postId)
+          }
           return next
         })
       },
@@ -392,7 +403,7 @@ export function CommunityTab({
                   <Suspense fallback={<div className="mt-2 text-center text-xs text-gray-400">로딩 중...</div>}>
                     <ReplySectionLoader
                       postId={post.postId}
-                      currentUserNickname={currentUserNickname}
+                      currentUserNickname={resolvedCurrentUserNickname}
                     />
                   </Suspense>
                 )}

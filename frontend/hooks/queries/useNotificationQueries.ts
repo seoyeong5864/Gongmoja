@@ -24,8 +24,27 @@ export function useUpdateNotificationSettings() {
       apiBrowser
         .post<SpringApiResponse<NotificationSettings>>('/notifications/settings', data)
         .then((res) => res.result),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: notificationKeys.settings() })
+    onMutate: async (data) => {
+      await queryClient.cancelQueries({ queryKey: notificationKeys.settings() })
+
+      const previousSettings = queryClient.getQueryData<NotificationSettings>(notificationKeys.settings())
+
+      if (previousSettings) {
+        queryClient.setQueryData<NotificationSettings>(notificationKeys.settings(), {
+          ...previousSettings,
+          ...data,
+        })
+      }
+
+      return { previousSettings }
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previousSettings) {
+        queryClient.setQueryData(notificationKeys.settings(), context.previousSettings)
+      }
+    },
+    onSuccess: (updatedSettings) => {
+      queryClient.setQueryData(notificationKeys.settings(), updatedSettings)
     },
   })
 }
