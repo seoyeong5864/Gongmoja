@@ -13,10 +13,10 @@ import type { FilterType, IpoItem } from '@/types/ipo'
 function getEventDate(item: IpoItem, today: string): string {
   const t = today.slice(0, 10)
   if (item.subStartDate.slice(0, 10) <= t && t <= item.subEndDate.slice(0, 10)) return today
-  if (t === item.listingDate.slice(0, 10)) return item.listingDate
-  if (t === item.refundDate.slice(0, 10)) return item.refundDate
+  if (item.listingDate && t === item.listingDate.slice(0, 10)) return item.listingDate
+  if (item.refundDate && t === item.refundDate.slice(0, 10)) return item.refundDate
   const upcoming = [item.subStartDate, item.listingDate, item.refundDate]
-    .filter((d) => d.slice(0, 10) >= t)
+    .filter((d): d is string => !!d && d.slice(0, 10) >= t)
     .sort()
   return upcoming[0] ?? item.subStartDate
 }
@@ -36,9 +36,9 @@ export function IpoCardList({ isLoggedIn }: Props) {
       const type = deriveScheduleType(item, eventDate)
       const relevantDate =
         type === 'LISTING'
-          ? item.listingDate.slice(0, 10)
+          ? (item.listingDate?.slice(0, 10) ?? item.subEndDate.slice(0, 10))
           : type === 'REFUND'
-            ? item.refundDate.slice(0, 10)
+            ? (item.refundDate?.slice(0, 10) ?? item.subEndDate.slice(0, 10))
             : item.subEndDate.slice(0, 10)
       return relevantDate >= serverToday
     })
