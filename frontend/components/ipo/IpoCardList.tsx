@@ -107,6 +107,7 @@ export function IpoCardList({ isLoggedIn }: Props) {
               item={item}
               isFavorite={item.bookmarked}
               onToggleFavorite={toggleFavorite}
+              isLoggedIn={isLoggedIn}
             />
           ))}
         </div>
@@ -148,6 +149,7 @@ export function IpoCardList({ isLoggedIn }: Props) {
               today={serverToday}
               isFavorite={item.bookmarked}
               onToggleFavorite={toggleFavorite}
+              isLoggedIn={isLoggedIn}
             />
           ))}
         </div>

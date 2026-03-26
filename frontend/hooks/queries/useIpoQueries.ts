@@ -44,16 +44,26 @@ export function useToggleBookmark() {
         .then((r) => r.result),
     onMutate: async (ipoId) => {
       await queryClient.cancelQueries({ queryKey: ipoKeys.all })
-      const snapshots = queryClient.getQueriesData<IpoQueryData>({ queryKey: ipoKeys.all })
+      const snapshots = queryClient.getQueriesData({ queryKey: ipoKeys.all })
       for (const [key] of snapshots) {
-        queryClient.setQueryData(key, (old: IpoQueryData | undefined) => {
-          if (!old) return old
-          return {
-            ...old,
-            items: old.items.map((item) =>
-              item.ipoId === ipoId ? { ...item, bookmarked: !item.bookmarked } : item,
-            ),
+        queryClient.setQueryData(key, (old: unknown) => {
+          if (!old || typeof old !== 'object') return old
+          // weekly / monthly: { items: IpoItem[], today: string }
+          if (Array.isArray((old as IpoQueryData).items)) {
+            const data = old as IpoQueryData
+            return {
+              ...data,
+              items: data.items.map((item) =>
+                item.ipoId === ipoId ? { ...item, bookmarked: !item.bookmarked } : item,
+              ),
+            }
           }
+          // detail header: { ipoId, bookmarked, ... }
+          const asHeader = old as { ipoId?: number; bookmarked?: boolean }
+          if (asHeader.ipoId === ipoId && typeof asHeader.bookmarked === 'boolean') {
+            return { ...asHeader, bookmarked: !asHeader.bookmarked }
+          }
+          return old
         })
       }
       return { snapshots }

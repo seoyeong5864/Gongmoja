@@ -173,6 +173,7 @@ export function CalendarView({ isLoggedIn }: Props) {
               item={item}
               isFavorite={item.bookmarked}
               onToggleFavorite={toggleFavorite}
+              isLoggedIn={isLoggedIn}
             />
           ))}
           {filteredItems.map((item) => (
@@ -183,6 +184,7 @@ export function CalendarView({ isLoggedIn }: Props) {
               today={serverToday}
               isFavorite={item.bookmarked}
               onToggleFavorite={toggleFavorite}
+              isLoggedIn={isLoggedIn}
             />
           ))}
           {ddaySubscriptions.length === 0 && filteredItems.length === 0 && (

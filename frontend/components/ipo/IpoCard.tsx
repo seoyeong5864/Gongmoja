@@ -18,14 +18,15 @@ interface Props {
   today?: string
   isFavorite: boolean
   onToggleFavorite: (ipoId: number) => void
+  isLoggedIn: boolean
 }
 
-export function IpoCard({ item, eventDate, today, isFavorite, onToggleFavorite }: Props) {
+export function IpoCard({ item, eventDate, today, isFavorite, onToggleFavorite, isLoggedIn }: Props) {
   const scheduleType = deriveScheduleType(item, eventDate)
   const dday = calcDday(eventDate, today)
   const isToday = dday === 0
 
-  const starButton = (
+  const starButton = isLoggedIn ? (
     <button
       onClick={(e) => {
         e.preventDefault()
@@ -40,7 +41,7 @@ export function IpoCard({ item, eventDate, today, isFavorite, onToggleFavorite }
         )}
       />
     </button>
-  )
+  ) : null
 
   if (scheduleType === 'SUBSCRIPTION') {
     return (
