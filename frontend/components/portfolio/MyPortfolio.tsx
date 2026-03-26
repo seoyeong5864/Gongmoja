@@ -11,7 +11,6 @@ interface Props {
 }
 
 export function MyPortfolio({ isLoggedIn }: Props) {
-  console.log(isLoggedIn)
   if (!isLoggedIn) {
     return <PortfolioLoginPrompt />
   }

@@ -41,9 +41,7 @@ export function SettingsView({ isLoggedIn }: SettingsViewProps) {
 
   if (!isLoggedIn) {
     return (
-      <div className="flex flex-1 flex-col overflow-hidden">
-        <main className="scrollbar-hide flex-1 overflow-y-auto bg-gray-50">
-          <div className="flex flex-col gap-4 p-4">
+      <div className="flex flex-col gap-4 p-4">
 
             {/* 로그인 유도 카드 */}
             <div className="flex flex-col items-center gap-3 rounded-2xl bg-white px-6 py-8 shadow-sm text-center">
@@ -108,16 +106,12 @@ export function SettingsView({ isLoggedIn }: SettingsViewProps) {
                 </div>
               ))}
             </div>
-          </div>
-        </main>
       </div>
     )
   }
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
-      <main className="scrollbar-hide flex-1 overflow-y-auto bg-gray-50">
-        <div className="flex flex-col gap-4 p-4">
+    <div className="flex flex-col gap-4 p-4">
 
           {/* 유저 프로필 카드 */}
           <div className="rounded-2xl bg-white p-4 shadow-sm">
@@ -163,8 +157,6 @@ export function SettingsView({ isLoggedIn }: SettingsViewProps) {
           >
             {isPending ? '로그아웃 중...' : '로그아웃'}
           </button>
-        </div>
-      </main>
     </div>
   )
 }

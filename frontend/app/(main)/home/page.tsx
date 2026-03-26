@@ -11,7 +11,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 export default async function HomePage() {
   const cookieStore = await cookies()
-  console.log(cookieStore)
   const isLoggedIn = !!cookieStore.get('SESSION_TOKEN')?.value
 
   const queryClient = getQueryClient()
@@ -30,7 +29,7 @@ export default async function HomePage() {
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <div className="flex flex-col gap-2 pb-4">
+      <div className="flex min-h-full flex-col gap-2 pb-4">
         <Suspense fallback={<PortfolioSkeleton />}>
           <MyPortfolio isLoggedIn={isLoggedIn} />
         </Suspense>
