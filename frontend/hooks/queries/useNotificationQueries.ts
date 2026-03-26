@@ -41,6 +41,17 @@ export function useNotifications() {
   })
 }
 
+export function useUnreadCount() {
+  return useSuspenseQuery({
+    queryKey: [...notificationKeys.list(), 'unread'],
+    queryFn: () =>
+      apiBrowser
+        .get<SpringApiResponse<NotificationItem[]>>('/notifications')
+        .then((r) => r.result.filter((n) => !n.isRead).length),
+    staleTime: 1000 * 30,
+  })
+}
+
 export function useMarkNotificationRead() {
   const queryClient = useQueryClient()
   return useMutation({
