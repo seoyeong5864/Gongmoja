@@ -53,10 +53,25 @@ function CalendarSkeleton() {
             <Skeleton key={i} className="mx-auto mb-1 h-3 w-4" />
           ))}
         </div>
-        {/* 날짜 그리드 (5주) */}
-        <div className="grid grid-cols-7 gap-y-1 px-2 pb-3">
-          {Array.from({ length: 35 }).map((_, i) => (
-            <Skeleton key={i} className="mx-auto h-7 w-7 rounded-full" />
+        {/* 날짜 그리드 (5주) — 날짜 원 + 청약 바 + 배지 높이 반영 */}
+        <div className="px-2 pb-3">
+          {Array.from({ length: 5 }).map((_, week) => (
+            <div key={week} className="mb-0.5">
+              {/* 날짜 원 행 */}
+              <div className="grid grid-cols-7">
+                {Array.from({ length: 7 }).map((_, day) => (
+                  <div key={day} className="flex justify-center py-1">
+                    <Skeleton className="size-7 rounded-full" />
+                  </div>
+                ))}
+              </div>
+              {/* 청약 바 행 */}
+              <div className="grid grid-cols-7 gap-x-0.5 px-0.5">
+                {Array.from({ length: 7 }).map((_, day) => (
+                  <Skeleton key={day} className="mb-px h-[14px] rounded" />
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </div>
