@@ -2,7 +2,8 @@
 
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { PieChart, Bell, MessageSquare } from 'lucide-react'
+import Link from 'next/link'
+import { PieChart, Bell, MessageSquare, Download } from 'lucide-react'
 import { BASE_URL } from '@/lib/api-client-browser'
 
 export function LoginForm() {
@@ -57,6 +58,15 @@ export function LoginForm() {
         >
           로그인 없이 사용하기
         </button>
+
+        {/* 앱 설치 유도 */}
+        <Link
+          href="/install"
+          className="flex items-center justify-center gap-1.5 py-2 text-sm text-slate-400"
+        >
+          <Download className="size-3.5" />
+          홈 화면에 앱 추가하기
+        </Link>
       </div>
 
       {/* Benefit Highlights */}
