@@ -38,16 +38,20 @@ type Step = 1 | 2 | 3
 
 // ─── 메인 컴포넌트 ────────────────────────────────────────────────────────────
 
-export function PortfolioConnectWizard() {
+export function PortfolioConnectWizard({ isConnected }: { isConnected: boolean }) {
   const [visible, setVisible] = useState(false)
   const [step, setStep] = useState<Step>(1)
   const queryClient = useQueryClient()
   const { data: memberName } = useMemberName(true)
 
   useEffect(() => {
+    if (isConnected) {
+      localStorage.setItem('portfolioConnected', 'true')
+      return
+    }
     const connected = localStorage.getItem('portfolioConnected')
     if (!connected) setVisible(true)
-  }, [])
+  }, [isConnected])
 
   const connectMutation = useMutation({
     mutationFn: () => apiBrowser.post<SpringApiResponse<object>>('/portfolio', {}),

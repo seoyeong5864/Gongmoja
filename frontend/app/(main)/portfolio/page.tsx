@@ -138,8 +138,16 @@ export default async function PortfolioPage() {
   }
 
   const queryClient = getQueryClient()
+
+  let isConnected = false
+  try {
+    await queryClient.fetchQuery({ queryKey: portfolioKeys.report(), queryFn: getPortfolioReport })
+    isConnected = true
+  } catch {
+    isConnected = false
+  }
+
   await Promise.all([
-    queryClient.prefetchQuery({ queryKey: portfolioKeys.report(), queryFn: getPortfolioReport }),
     queryClient.prefetchQuery({ queryKey: portfolioKeys.owned(), queryFn: getOwnedIpos }),
     queryClient.prefetchQuery({ queryKey: portfolioKeys.realized(), queryFn: getRealizedIpos }),
     queryClient.prefetchQuery({ queryKey: portfolioKeys.history(), queryFn: getMonthlyHistory }),
@@ -147,7 +155,7 @@ export default async function PortfolioPage() {
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <PortfolioConnectWizard />
+      <PortfolioConnectWizard isConnected={isConnected} />
       <Suspense fallback={<PortfolioPageSkeleton />}>
         <div className="flex min-h-full flex-col pb-4">
           <PortfolioSummary />
