@@ -15,8 +15,8 @@ export interface IpoItem {
   minMarginAmt: number
   subStartDate: string
   subEndDate: string
-  listingDate: string
-  refundDate: string
+  listingDate: string | null
+  refundDate: string | null
   bookmarked: boolean
   brokers: BrokerInfo[]
 }

@@ -14,7 +14,7 @@ import type { IpoItem, ScheduleType } from '@/types/ipo'
 
 interface Props {
   item: IpoItem
-  eventDate: string  // 이 카드가 나타내는 날짜 (SUBSCRIPTION이면 today or subStartDate, LISTING이면 listingDate, REFUND이면 refundDate)
+  eventDate: string // 이 카드가 나타내는 날짜 (SUBSCRIPTION이면 today or subStartDate, LISTING이면 listingDate, REFUND이면 refundDate)
   today?: string
   isFavorite: boolean
   onToggleFavorite: (ipoId: number) => void
@@ -117,8 +117,12 @@ export function IpoCard({ item, eventDate, today, isFavorite, onToggleFavorite }
   // LISTING / REFUND
   const dateDisplay =
     scheduleType === 'LISTING'
-      ? formatDateDisplay(item.listingDate, dday)
-      : formatDateDisplay(item.refundDate, dday)
+      ? item.listingDate
+        ? formatDateDisplay(item.listingDate, dday)
+        : null
+      : item.refundDate
+        ? formatDateDisplay(item.refundDate, dday)
+        : null
 
   return (
     <Link href={`/ipo/${item.ipoId}`}>

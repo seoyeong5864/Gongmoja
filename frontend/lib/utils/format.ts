@@ -3,8 +3,8 @@ import type { IpoItem, ScheduleType } from '@/types/ipo'
 // eventDate 기준으로 scheduleType 파생
 export function deriveScheduleType(item: IpoItem, eventDate: string): ScheduleType {
   const d = eventDate.slice(0, 10)
-  if (d === item.listingDate.slice(0, 10)) return 'LISTING'
-  if (d === item.refundDate.slice(0, 10)) return 'REFUND'
+  if (item.listingDate && d === item.listingDate.slice(0, 10)) return 'LISTING'
+  if (item.refundDate && d === item.refundDate.slice(0, 10)) return 'REFUND'
   return 'SUBSCRIPTION'
 }
 
