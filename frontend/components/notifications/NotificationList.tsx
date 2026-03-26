@@ -1,8 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { Bell, ChevronLeft, Settings } from 'lucide-react'
-import Link from 'next/link'
+import { Bell, ChevronLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useNotifications, useMarkNotificationRead } from '@/hooks/queries/useNotificationQueries'
 import type { NotificationItem } from '@/types/notification'
@@ -27,7 +26,8 @@ function NotificationRow({ item }: { item: NotificationItem }) {
 
   const handleClick = () => {
     if (!item.isRead) markRead(item.notificationId)
-    if (item.sourceType === 'IPO' && item.sourceId) {
+    const isIpo = item.sourceType === 'IPO' || item.typeCode.startsWith('IPO_')
+    if (isIpo && item.sourceId) {
       router.push(`/ipo/${item.sourceId}`)
     }
   }
@@ -37,13 +37,13 @@ function NotificationRow({ item }: { item: NotificationItem }) {
       onClick={handleClick}
       className={cn(
         'flex w-full items-start gap-3 px-4 py-4 text-left transition-colors',
-        item.isRead ? 'bg-white' : 'bg-blue-50',
+        item.isRead ? 'bg-white' : 'bg-blue-50'
       )}
     >
       <div
         className={cn(
           'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full',
-          item.isRead ? 'bg-gray-100' : 'bg-blue-100',
+          item.isRead ? 'bg-gray-100' : 'bg-blue-100'
         )}
       >
         <Bell className={cn('size-4', item.isRead ? 'text-gray-400' : 'text-blue-500')} />
@@ -52,17 +52,15 @@ function NotificationRow({ item }: { item: NotificationItem }) {
         <p
           className={cn(
             'text-sm',
-            item.isRead ? 'font-normal text-gray-600' : 'font-semibold text-gray-900',
+            item.isRead ? 'font-normal text-gray-600' : 'font-semibold text-gray-900'
           )}
         >
           {item.title}
         </p>
-        <p className="mt-0.5 text-xs text-gray-500 leading-relaxed">{item.content}</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-gray-500">{item.content}</p>
         <p className="mt-1 text-xs text-gray-400">{formatSentAt(item.sentAt)}</p>
       </div>
-      {!item.isRead && (
-        <div className="mt-1.5 size-2 shrink-0 rounded-full bg-blue-500" />
-      )}
+      {!item.isRead && <div className="mt-1.5 size-2 shrink-0 rounded-full bg-blue-500" />}
     </button>
   )
 }
@@ -82,12 +80,6 @@ export function NotificationList() {
           <ChevronLeft className="size-5 text-gray-700" />
         </button>
         <h1 className="flex-1 text-center text-base font-bold text-gray-900">알림</h1>
-        <Link
-          href="/notifications/settings"
-          className="flex size-8 items-center justify-center rounded-full hover:bg-gray-100"
-        >
-          <Settings className="size-5 text-gray-700" />
-        </Link>
       </header>
 
       {/* 알림 목록 */}
