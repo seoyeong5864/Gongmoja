@@ -6,6 +6,12 @@ import type { IpoAnalysis } from '@/types/ipo'
 
 type RiskGrade = '낮음' | '보통' | '높음'
 
+type RiskItem = {
+  icon: React.ReactNode
+  title: string
+  description: string
+}
+
 const GRADE_CONFIG: Record<
   RiskGrade,
   {
@@ -43,13 +49,7 @@ const GRADE_CONFIG: Record<
   },
 }
 
-interface RiskItem {
-  icon: React.ReactNode
-  title: string
-  description: string
-}
-
-const RISK_ITEMS: RiskItem[] = [
+const DEFAULT_RISK_ITEMS: RiskItem[] = [
   {
     icon: <AlertCircle className="size-5 text-rose-500" />,
     title: '수요예측 경쟁률 변동성',
@@ -60,7 +60,7 @@ const RISK_ITEMS: RiskItem[] = [
     icon: <TrendingDown className="size-5 text-amber-500" />,
     title: '실적 대비 밸류에이션 부담',
     description:
-      '현재 실적과 비교해 공모가가 높게 평가된 경우, 상장 직후 차익 실현 매물이 빠르게 나올 수 있습니다.',
+      '현재 실적과 비교해 공모가가 높게 평가된 경우 상장 직후 차익 실현 매물이 빠르게 나올 수 있습니다.',
   },
   {
     icon: <Info className="size-5 text-blue-500" />,
@@ -70,21 +70,93 @@ const RISK_ITEMS: RiskItem[] = [
   },
 ]
 
+const RISK_ICONS = [
+  <AlertCircle key="alert" className="size-5 text-rose-500" />,
+  <TrendingDown key="trend" className="size-5 text-amber-500" />,
+  <Info key="info" className="size-5 text-blue-500" />,
+] as const
+
 interface InvestmentRiskTabProps {
   isLoggedIn: boolean
   analysis?: IpoAnalysis
 }
 
 function toRiskGrade(rating: string | null | undefined): RiskGrade {
-  if (rating === '낮음') return '낮음'
-  if (rating === '높음') return '높음'
+  const value = rating?.trim().toLowerCase() ?? ''
+
+  if (
+    value.includes('높') ||
+    value.includes('위험') ||
+    value.includes('high')
+  ) {
+    return '높음'
+  }
+
+  if (
+    value.includes('낮') ||
+    value.includes('안전') ||
+    value.includes('low')
+  ) {
+    return '낮음'
+  }
+
   return '보통'
 }
 
+function splitRiskLines(riskFactors: string): string[] {
+  return riskFactors
+    .split(/\r?\n+/)
+    .flatMap((line) => line.split(/(?=\d+\.)|(?=•)|(?=- )/g))
+    .map((line) => line.replace(/^\s*(\d+\.\s*|•\s*|-+\s*)/, '').trim())
+    .filter(Boolean)
+}
+
+function parseRiskFactorLine(line: string): { title: string; description: string } {
+  const normalized = line.trim()
+  const separatorMatch = normalized.match(/^(.+?)[\s]*[:：-][\s]*(.+)$/)
+
+  if (separatorMatch) {
+    return {
+      title: separatorMatch[1].trim(),
+      description: separatorMatch[2].trim(),
+    }
+  }
+
+  const sentenceMatch = normalized.match(/^(.+?[.!?。])\s*(.+)$/)
+  if (sentenceMatch) {
+    return {
+      title: sentenceMatch[1].trim(),
+      description: sentenceMatch[2].trim(),
+    }
+  }
+
+  return {
+    title: '위험 요인',
+    description: normalized,
+  }
+}
+
+function getRiskItems(riskFactors: string | null | undefined): RiskItem[] {
+  if (!riskFactors?.trim()) return DEFAULT_RISK_ITEMS
+
+  const parsedItems = splitRiskLines(riskFactors)
+    .map(parseRiskFactorLine)
+    .filter((item) => item.title || item.description)
+    .slice(0, 5)
+    .map((item, index) => ({
+      icon: RISK_ICONS[index % RISK_ICONS.length],
+      title: item.title,
+      description: item.description,
+    }))
+
+  return parsedItems.length > 0 ? parsedItems : DEFAULT_RISK_ITEMS
+}
+
 export function InvestmentRiskTab({ isLoggedIn, analysis }: InvestmentRiskTabProps) {
-  const currentGrade: RiskGrade = toRiskGrade(analysis?.aiRating)
+  const currentGrade = toRiskGrade(analysis?.aiRating)
   const grade = GRADE_CONFIG[currentGrade]
   const GradeIcon = grade.Icon
+  const riskItems = getRiskItems(analysis?.riskFactors)
 
   if (!isLoggedIn) {
     return <IpoLoginPromptCard />
@@ -98,7 +170,6 @@ export function InvestmentRiskTab({ isLoggedIn, analysis }: InvestmentRiskTabPro
             <div className="h-5 w-1 rounded-full bg-blue-500" />
             <h3 className="text-sm font-semibold text-slate-800">AI 투자위험 분석</h3>
           </div>
-          <span className="text-xs text-slate-400">Last updated: 10분 전</span>
         </div>
 
         <div className={`relative overflow-hidden rounded-xl p-4 ${grade.bgClass}`}>
@@ -121,8 +192,8 @@ export function InvestmentRiskTab({ isLoggedIn, analysis }: InvestmentRiskTabPro
       <div className="rounded-2xl bg-white p-4 shadow-sm">
         <h3 className="mb-4 text-sm font-bold text-slate-900">투자위험 포인트</h3>
         <div className="flex flex-col">
-          {RISK_ITEMS.map((item, i) => (
-            <div key={item.title}>
+          {riskItems.map((item, i) => (
+            <div key={`${item.title}-${i}`}>
               {i > 0 && <div className="my-3 h-px bg-gray-100" />}
               <div className="flex gap-3">
                 <div className="mt-0.5 shrink-0">{item.icon}</div>
