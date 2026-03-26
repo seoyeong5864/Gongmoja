@@ -200,9 +200,7 @@ function ReplySection({
                         </div>
                       )}
                     </div>
-                  ) : (
-                    <MoreHorizontal className="size-4 text-gray-400" />
-                  )}
+                  ) : null}
                 </div>
 
                 {editingId === reply.replyId ? (
