@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
+import com.ssafy.ipo.member.application.BadgeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +38,7 @@ public class PortfolioService {
     private final SubscriptionLedgerRepository ledgerRepository;
     private final IpoRepository ipoRepository;
     private final MemberRepository memberRepository;
+    private final BadgeService badgeService;
 
     public PortfolioSummaryResponse getSummary(Integer memberId) {
         List<SubscriptionLedger> all = ledgerRepository.findByMemberMemberId(memberId);
@@ -184,5 +186,7 @@ public class PortfolioService {
         if (!newLedgers.isEmpty()) {
             ledgerRepository.saveAll(newLedgers);
         }
+
+        badgeService.grantMyDataConnectedBadge(memberId);
     }
 }

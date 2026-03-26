@@ -17,6 +17,7 @@ public enum ErrorStatus {
     MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER404", "존재하지 않는 회원입니다."),
 
     BADGE_NOT_EARNED(HttpStatus.BAD_REQUEST, "BADGE4001", "획득하지 않은 뱃지입니다."),
+    BADGE_NOT_FOUND(HttpStatus.NOT_FOUND, "BADGE404", "존재하지 않는 뱃지입니다."),
 
     POST_NOT_FOUND(HttpStatus.NOT_FOUND, "COMMUNITY4041", "존재하지 않는 게시글입니다."),
     REPLY_NOT_FOUND(HttpStatus.NOT_FOUND, "COMMUNITY4042", "존재하지 않는 댓글입니다."),
