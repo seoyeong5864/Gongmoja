@@ -1,12 +1,15 @@
 'use client'
 
 import { Suspense, useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { User, Heart, MessageCircle, MoreHorizontal, CornerDownRight, Pencil, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatRelativeTime } from '@/lib/utils/format'
 import {
   usePosts,
   useCreatePost,
+  useUpdatePost,
+  useDeletePost,
   useTogglePostLike,
   useReplies,
   useCreateReply,
@@ -14,6 +17,7 @@ import {
   useDeleteReply,
   useToggleReplyLike,
 } from '@/hooks/queries/useCommunityQueries'
+import { useMemberName } from '@/hooks/queries/useMemberQueries'
 
 function renderContent(content: string) {
   const parts = content.split(/(@\S+)/g)
@@ -175,9 +179,7 @@ function ReplySectionLoader({ postId, currentUserNickname }: ReplySectionProps) 
                           </div>
                         )}
                       </div>
-                    ) : (
-                      <MoreHorizontal className="size-4 text-gray-400" />
-                    )}
+                    ) : null}
                   </div>
 
                   {editingId === reply.replyId ? (
@@ -261,6 +263,7 @@ function ReplySectionLoader({ postId, currentUserNickname }: ReplySectionProps) 
   )
 }
 
+
 interface CommunityTabProps {
   companyId: number
   isLoggedIn: boolean
@@ -272,39 +275,45 @@ interface CommunityTabProps {
 
 export function CommunityTab({
   companyId,
-  isLoggedIn: _isLoggedIn,
+  isLoggedIn,
   stockName = '공모주',
   showComposer = false,
   onComposerChange,
   currentUserNickname,
 }: CommunityTabProps) {
-  const [likedPosts, setLikedPosts] = useState<Set<number>>(new Set())
   const [expandedPost, setExpandedPost] = useState<number | null>(null)
   const [composerTitle, setComposerTitle] = useState('')
   const [composerContent, setComposerContent] = useState('')
+  const [loginToastVisible, setLoginToastVisible] = useState(false)
+  const [openPostMenuId, setOpenPostMenuId] = useState<number | null>(null)
+  const [deletingPostId, setDeletingPostId] = useState<number | null>(null)
+  const [editingPost, setEditingPost] = useState<{ postId: number; title: string; content: string } | null>(null)
 
   const { data: posts } = usePosts(companyId)
+  const { data: memberName } = useMemberName(isLoggedIn)
   const createPost = useCreatePost(companyId)
+  const updatePost = useUpdatePost(companyId)
+  const deletePost = useDeletePost(companyId)
   const togglePostLike = useTogglePostLike(companyId)
+  const resolvedCurrentUserNickname = currentUserNickname ?? memberName
 
-  const toggleLike = (postId: number) => {
-    setLikedPosts((prev) => {
-      const next = new Set(prev)
-      next.has(postId) ? next.delete(postId) : next.add(postId)
-      return next
-    })
-    togglePostLike.mutate(postId, {
-      onError: () => {
-        setLikedPosts((prev) => {
-          const next = new Set(prev)
-          next.has(postId) ? next.delete(postId) : next.add(postId)
-          return next
-        })
-      },
-    })
+  useEffect(() => {
+    if (openPostMenuId === null) return
+    const handler = () => setOpenPostMenuId(null)
+    document.addEventListener('click', handler)
+    return () => document.removeEventListener('click', handler)
+  }, [openPostMenuId])
+
+  const showLoginToast = () => {
+    setLoginToastVisible(true)
+    setTimeout(() => setLoginToastVisible(false), 2000)
   }
 
   const toggleComment = (postId: number) => {
+    if (!isLoggedIn) {
+      showLoginToast()
+      return
+    }
     setExpandedPost((prev) => (prev === postId ? null : postId))
   }
 
@@ -322,19 +331,36 @@ export function CommunityTab({
     )
   }
 
+  const submitEditPost = () => {
+    if (!editingPost || !editingPost.content.trim()) return
+    updatePost.mutate(
+      { postId: editingPost.postId, title: editingPost.title, content: editingPost.content },
+      { onSuccess: () => setEditingPost(null) },
+    )
+  }
+
+  const handleDeletePostConfirm = () => {
+    if (deletingPostId === null) return
+    deletePost.mutate(deletingPostId, {
+      onSuccess: () => setDeletingPostId(null),
+    })
+  }
+
   return (
     <div className="flex flex-col">
-      <div className="bg-white px-4 py-3">
-        <button
-          onClick={() => onComposerChange?.(true)}
-          className="flex w-full items-center gap-3 rounded-xl bg-gray-100 px-3 py-2.5 text-left"
-        >
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gray-300">
-            <User className="size-4 text-gray-500" />
-          </div>
-          <span className="flex-1 text-sm text-gray-400">지금 무슨 생각을 하고 있나요?</span>
-        </button>
-      </div>
+      {isLoggedIn && (
+        <div className="bg-white px-4 py-3">
+          <button
+            onClick={() => onComposerChange?.(true)}
+            className="flex w-full items-center gap-3 rounded-xl bg-gray-100 px-3 py-2.5 text-left"
+          >
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gray-300">
+              <User className="size-4 text-gray-500" />
+            </div>
+            <span className="flex-1 text-sm text-gray-400">지금 무슨 생각을 하고 있나요?</span>
+          </button>
+        </div>
+      )}
 
       <div className="bg-white">
         {posts.length === 0 && (
@@ -342,35 +368,83 @@ export function CommunityTab({
         )}
         {posts.map((post, i) => {
           const isExpanded = expandedPost === post.postId
-          const isLiked = likedPosts.has(post.postId)
+          const isPostAuthor = resolvedCurrentUserNickname != null && post.authorNickname === resolvedCurrentUserNickname
 
           return (
             <div key={post.postId}>
               {i > 0 && <div className="mx-4 h-px bg-gray-100" />}
               <div className="px-4 py-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gray-200">
-                    <User className="size-4 text-gray-500" />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm font-semibold text-slate-800">{post.authorNickname}</span>
-                    <span className="text-xs text-gray-400">{formatRelativeTime(post.createdAt)}</span>
-                  </div>
+                <div className="flex items-start justify-between">
+                  <Link href={`/community/posts/${post.postId}`} className="flex flex-1 items-center gap-2.5">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gray-200">
+                      <User className="size-4 text-gray-500" />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-sm font-semibold text-slate-800">{post.authorNickname}</span>
+                      <span className="text-xs text-gray-400">{formatRelativeTime(post.createdAt)}</span>
+                    </div>
+                  </Link>
+
+                  {isPostAuthor && (
+                    <div className="relative">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setOpenPostMenuId((prev) => (prev === post.postId ? null : post.postId))
+                        }}
+                        className="flex size-8 items-center justify-center"
+                      >
+                        <MoreHorizontal className="size-4 text-gray-400" />
+                      </button>
+                      {openPostMenuId === post.postId && (
+                        <div
+                          className="absolute right-0 top-8 z-20 min-w-25 rounded-xl bg-white py-1 shadow-lg ring-1 ring-gray-100"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            onClick={() => {
+                              setEditingPost({ postId: post.postId, title: post.title ?? '', content: post.content ?? '' })
+                              setOpenPostMenuId(null)
+                            }}
+                            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
+                          >
+                            <Pencil className="size-4 text-gray-400" />
+                            수정
+                          </button>
+                          <div className="mx-3 h-px bg-gray-100" />
+                          <button
+                            onClick={() => {
+                              setDeletingPostId(post.postId)
+                              setOpenPostMenuId(null)
+                            }}
+                            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
+                          >
+                            <Trash2 className="size-4 text-gray-400" />
+                            삭제
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
-                <div className="mt-2.5 pl-11.5">
-                  {post.title && <p className="text-sm font-bold text-slate-900">{post.title}</p>}
-                </div>
+                <Link href={`/community/posts/${post.postId}`} className="block">
+                  <div className="mt-2.5 pl-11.5">
+                    {post.title && <p className="text-sm font-bold text-slate-900">{post.title}</p>}
+                    {post.content && <p className="mt-0.5 line-clamp-1 text-sm text-slate-600">{post.content}</p>}
+                  </div>
+                </Link>
 
                 <div className="mt-2.5 flex items-center gap-4 pl-11.5">
-                  <button onClick={() => toggleLike(post.postId)} className="flex items-center gap-1">
-                    <Heart
-                      className={cn(
-                        'size-4 transition-colors',
-                        isLiked ? 'fill-rose-500 text-rose-500' : 'text-gray-400',
-                      )}
-                    />
-                    <span className="text-xs text-gray-400">{post.likeCount}</span>
+                  <button
+                    onClick={() => {
+                      if (!isLoggedIn) { showLoginToast(); return }
+                      togglePostLike.mutate(post.postId)
+                    }}
+                    className="flex items-center gap-1"
+                  >
+                    <Heart className={cn('size-4 transition-colors', post.isLiked ? 'fill-rose-500 text-rose-500' : 'text-gray-400')} />
+                    <span className={cn('text-xs', post.isLiked ? 'text-rose-500' : 'text-gray-400')}>{post.likeCount}</span>
                   </button>
                   <button onClick={() => toggleComment(post.postId)} className="flex items-center gap-1">
                     <MessageCircle
@@ -388,7 +462,7 @@ export function CommunityTab({
                   <Suspense fallback={<div className="mt-2 text-center text-xs text-gray-400">로딩 중...</div>}>
                     <ReplySectionLoader
                       postId={post.postId}
-                      currentUserNickname={currentUserNickname}
+                      currentUserNickname={resolvedCurrentUserNickname}
                     />
                   </Suspense>
                 )}
@@ -398,6 +472,7 @@ export function CommunityTab({
         })}
       </div>
 
+      {/* 게시글 작성 composer */}
       {showComposer && (
         <div className="fixed inset-0 z-50 flex justify-center">
           <div className="flex h-full w-full max-w-107.5 flex-col bg-white">
@@ -433,11 +508,6 @@ export function CommunityTab({
                       광고, 비난, 도배성 글을 남기면 영구적으로 활동이 제한될 수 있어요.
                       건강한 커뮤니티 문화를 함께 만들어가요.
                     </p>
-                    <p className="mt-1.5 text-xs text-gray-500">
-                      자세한 내용은{' '}
-                      <span className="cursor-pointer text-blue-500 underline">커뮤니티 이용규칙</span>
-                      을 참고해주세요.
-                    </p>
                   </div>
                   <textarea
                     value={composerContent}
@@ -471,6 +541,102 @@ export function CommunityTab({
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* 게시글 수정 composer */}
+      {editingPost !== null && (
+        <div className="fixed inset-0 z-50 flex justify-center">
+          <div className="flex h-full w-full max-w-107.5 flex-col bg-white">
+            <div className="flex shrink-0 items-center border-b border-gray-100 px-4 py-3">
+              <div className="flex-1">
+                <span className="text-sm font-semibold text-slate-800">게시글 수정</span>
+              </div>
+              <button
+                onClick={() => setEditingPost(null)}
+                className="flex size-8 items-center justify-center rounded-full hover:bg-gray-100"
+              >
+                <X className="size-5 text-gray-500" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4">
+              <div className="flex gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gray-200">
+                  <User className="size-4 text-gray-500" />
+                </div>
+                <div className="flex-1">
+                  <input
+                    type="text"
+                    value={editingPost.title}
+                    onChange={(e) => setEditingPost((prev) => prev ? { ...prev, title: e.target.value } : null)}
+                    placeholder="(선택) 제목을 입력해주세요"
+                    className="w-full text-sm font-semibold text-slate-800 outline-none placeholder:font-normal placeholder:text-gray-400"
+                  />
+                  <textarea
+                    value={editingPost.content}
+                    onChange={(e) => setEditingPost((prev) => prev ? { ...prev, content: e.target.value } : null)}
+                    placeholder="내용을 입력해주세요"
+                    rows={10}
+                    maxLength={2000}
+                    className="mt-3 w-full resize-none text-sm leading-relaxed text-slate-700 outline-none placeholder:text-gray-400"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="shrink-0 border-t border-gray-100 px-4 pb-6 pt-3">
+              <div className="mb-3 flex items-center justify-end">
+                <span className="text-sm text-gray-400">{2000 - editingPost.content.length}</span>
+              </div>
+              <div className="flex items-center justify-end">
+                <button
+                  onClick={submitEditPost}
+                  disabled={!editingPost.content.trim() || updatePost.isPending}
+                  className={cn(
+                    'rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors',
+                    editingPost.content.trim()
+                      ? 'bg-blue-500 text-white hover:bg-blue-600'
+                      : 'bg-gray-200 text-gray-400',
+                  )}
+                >
+                  저장
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 게시글 삭제 확인 모달 */}
+      {deletingPostId !== null && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 px-6 pb-8">
+          <div className="w-full max-w-97.5 rounded-2xl bg-white p-6">
+            <h3 className="text-base font-bold text-slate-900">이 게시글을 삭제할까요?</h3>
+            <p className="mt-1 text-sm text-gray-500">삭제한 게시글은 다시 되살릴 수 없어요.</p>
+            <div className="mt-5 flex gap-3">
+              <button
+                onClick={() => setDeletingPostId(null)}
+                className="flex-1 rounded-xl bg-gray-100 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-200"
+              >
+                닫기
+              </button>
+              <button
+                onClick={handleDeletePostConfirm}
+                disabled={deletePost.isPending}
+                className="flex-1 rounded-xl bg-rose-400 py-3 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+              >
+                삭제하기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 로그인 필요 토스트 */}
+      {loginToastVisible && (
+        <div className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-gray-800/90 px-4 py-2.5 text-sm text-white shadow-lg">
+          로그인 후 사용가능합니다
         </div>
       )}
     </div>

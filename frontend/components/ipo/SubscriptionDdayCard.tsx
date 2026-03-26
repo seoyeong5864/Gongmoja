@@ -10,9 +10,10 @@ interface Props {
   item: IpoItem
   isFavorite: boolean
   onToggleFavorite: (ipoId: number) => void
+  isLoggedIn: boolean
 }
 
-export function SubscriptionDdayCard({ item, isFavorite, onToggleFavorite }: Props) {
+export function SubscriptionDdayCard({ item, isFavorite, onToggleFavorite, isLoggedIn }: Props) {
   const dday = 0
 
   return (
@@ -25,20 +26,22 @@ export function SubscriptionDdayCard({ item, isFavorite, onToggleFavorite }: Pro
           </span>
           <div className="flex items-center gap-2">
             <BrokerBadges brokers={item.brokers} />
-            <button
-              onClick={(e) => {
-                e.preventDefault()
-                e.stopPropagation()
-                onToggleFavorite(item.ipoId)
-              }}
-            >
-              <Star
-                className={cn(
-                  'size-4 transition-colors',
-                  isFavorite ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'
-                )}
-              />
-            </button>
+            {isLoggedIn && (
+              <button
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  onToggleFavorite(item.ipoId)
+                }}
+              >
+                <Star
+                  className={cn(
+                    'size-4 transition-colors',
+                    isFavorite ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'
+                  )}
+                />
+              </button>
+            )}
           </div>
         </div>
 

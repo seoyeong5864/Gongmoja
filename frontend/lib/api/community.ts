@@ -1,10 +1,17 @@
 import { apiBrowser } from '@/lib/api-client-browser'
 import type { SpringApiResponse } from '@/types/api'
-import type { PostListItem, ReplyItem } from '@/types/community'
+import type { PostListItem, PostDetail, ReplyItem } from '@/types/community'
 
 export async function fetchPosts(companyId: number): Promise<PostListItem[]> {
   const res = await apiBrowser.get<SpringApiResponse<PostListItem[]>>(
     `/community/posts?companyId=${companyId}`,
+  )
+  return res.result
+}
+
+export async function fetchPostDetail(postId: number): Promise<PostDetail> {
+  const res = await apiBrowser.get<SpringApiResponse<PostDetail>>(
+    `/community/posts/${postId}`,
   )
   return res.result
 }
@@ -36,6 +43,14 @@ export async function updateReply(replyId: number, content: string): Promise<voi
 
 export async function deleteReply(replyId: number): Promise<void> {
   await apiBrowser.delete<SpringApiResponse<string>>(`/community/replies/${replyId}`)
+}
+
+export async function updatePost(postId: number, data: { title: string; content: string }): Promise<void> {
+  await apiBrowser.put<SpringApiResponse<string>>(`/community/posts/${postId}`, data)
+}
+
+export async function deletePost(postId: number): Promise<void> {
+  await apiBrowser.delete<SpringApiResponse<string>>(`/community/posts/${postId}`)
 }
 
 export async function togglePostLike(postId: number): Promise<void> {

@@ -38,3 +38,6 @@ out/
 
 ### Application Local Config ###
 application-local.yml
+
+### Firebase ###
+firebase-service-account.json

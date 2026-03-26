@@ -17,21 +17,22 @@ public class AuthService {
     private final TokenRepository tokenRepository;
 
     @Transactional
+    public void deleteToken(String tokenValue) {
+        tokenRepository.deleteByToken(tokenValue);
+    }
+
+    @Transactional
     public String createToken(Integer memberId) {
         String newToken = UUID.randomUUID().toString();
         LocalDateTime expiredAt = LocalDateTime.now().plusDays(TOKEN_EXPIRY_DAYS);
 
-        tokenRepository.findById(memberId)
-                .ifPresentOrElse(
-                        token -> token.refresh(newToken, expiredAt),
-                        () -> tokenRepository.save(
-                                Token.builder()
-                                        .memberId(memberId)
-                                        .token(newToken)
-                                        .expiredAt(expiredAt)
-                                        .build()
-                        )
-                );
+        tokenRepository.save(
+                Token.builder()
+                        .memberId(memberId)
+                        .token(newToken)
+                        .expiredAt(expiredAt)
+                        .build()
+        );
 
         return newToken;
     }

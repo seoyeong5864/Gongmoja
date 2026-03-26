@@ -1,71 +1,148 @@
 'use client'
 
-import { Lock, Bot } from 'lucide-react'
+import { Bot, Info, BarChart2, FileText, Building2, TrendingUp, ShoppingBag, Map } from 'lucide-react'
+import { IpoLoginPromptCard } from '@/components/ipo/detail/IpoLoginPromptCard'
+import { PerformanceChart } from '@/components/ipo/detail/PerformanceChart'
+import type { IpoAnalysis } from '@/types/ipo'
 
 interface CompanyAnalysisTabProps {
   isLoggedIn: boolean
+  analysis?: IpoAnalysis
 }
 
-export function CompanyAnalysisTab({ isLoggedIn }: CompanyAnalysisTabProps) {
+const PROSPECTUS_SECTIONS = [
+  { key: 'businessModel' as const, label: '수익모델', Icon: TrendingUp, color: 'text-blue-500', bg: 'bg-blue-50' },
+  { key: 'marketStatus' as const, label: '시장현황', Icon: Map, color: 'text-violet-500', bg: 'bg-violet-50' },
+  { key: 'coreProducts' as const, label: '핵심제품', Icon: ShoppingBag, color: 'text-emerald-500', bg: 'bg-emerald-50' },
+]
+
+export function CompanyAnalysisTab({ isLoggedIn, analysis }: CompanyAnalysisTabProps) {
   if (!isLoggedIn) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-3 px-4 py-16 text-center">
-        <Lock className="size-8 text-gray-400" />
-        <p className="text-sm font-medium text-slate-700">로그인이 필요한 서비스입니다</p>
-        <p className="text-xs text-gray-400">로그인 후 기업 분석 정보를 확인하세요</p>
-      </div>
-    )
+    return <IpoLoginPromptCard />
   }
 
-  return (
-    <div className="flex flex-col gap-3">
-      {/* AI 기업 요약 — 프리미엄 잠금 */}
-      <div className="relative overflow-hidden rounded-2xl bg-white shadow-sm">
-        {/* 흐릿한 배경 콘텐츠 */}
-        <div className="pointer-events-none select-none p-4 blur-sm">
-          <div className="mb-3 flex items-center gap-2">
-            <div className="h-5 w-1 rounded-full bg-blue-500" />
-            <h3 className="text-sm font-semibold text-slate-800">AI 기업 요약</h3>
-          </div>
-          <p className="text-sm leading-relaxed text-slate-600">
-            코스모로보틱스는 산업용 로봇 및 자동화 설비를 제조하는 기업으로, 주요
-            고객사에는 자동차 및 반도체 제조업체들이 있습니다. 최근 3년간 매출 성장률은
-            연평균 15%를 기록하고 있으며, 영업이익률은 8~10% 수준을 유지하고 있습니다.
-            수주 잔고는 지속적으로 증가 추세를 보이고 있어...
-          </p>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-20 rounded-lg bg-blue-100" />
-            ))}
-          </div>
-          <p className="mt-3 text-sm leading-relaxed text-slate-600">
-            재무 안정성 측면에서 부채비율은 업계 평균 대비 낮은 수준이며, 현금 보유량이
-            충분하여 단기적인 유동성 위험은 낮습니다.
-          </p>
-        </div>
+  const chartData = (analysis?.annualFinancials ?? [])
+    .sort((a, b) => a.baseYear - b.baseYear)
+    .map((f) => ({
+      year: String(f.baseYear),
+      revenue: Math.round((f.revenue ?? 0) / 100_000_000),
+      operatingProfit: Math.round((f.opProfit ?? 0) / 100_000_000),
+    }))
 
-        {/* 프리미엄 오버레이 */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/60 px-6 py-8 backdrop-blur-[2px]">
-          <div className="flex size-12 items-center justify-center rounded-full bg-slate-100">
-            <Lock className="size-5 text-slate-500" />
+  const latestYear = chartData.at(-1)?.year ?? ''
+
+  const hasProspectus =
+    analysis?.prospectusSum?.businessModel ||
+    analysis?.prospectusSum?.marketStatus ||
+    analysis?.prospectusSum?.coreProducts
+
+  const financeParagraphs = analysis?.financeSummary?.filter((s) => s.trim().length > 0) ?? []
+
+  return (
+    <div className="flex flex-col gap-0">
+      <div className="rounded-2xl bg-white shadow-sm">
+        {/* 헤더 */}
+        <div className="flex items-center justify-between px-6 pt-5 pb-4">
+          <div className="flex items-center gap-2">
+            <Building2 className="size-5 text-blue-500" />
+            <h2 className="text-base font-bold text-slate-900">기업분석</h2>
           </div>
-          <h3 className="mt-3 text-base font-bold text-slate-900">프리미엄 회원 전용</h3>
-          <p className="mt-1.5 text-center text-xs leading-relaxed text-slate-500">
-            상세한 기업 분석 리포트와 AI 예측 데이터는
-            <br />
-            프리미엄 회원에게만 제공됩니다.
-          </p>
-          <button className="mt-4 w-full rounded-xl bg-blue-500 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-600">
-            프리미엄 구독하기
+          <button className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100">
+            <Bot className="size-3.5 text-blue-500" />
+            AI 요약 보기
           </button>
         </div>
-      </div>
 
-      {/* AI 분석가와 대화하기 */}
-      <button className="flex items-center justify-center gap-2 rounded-2xl bg-white px-4 py-4 shadow-sm transition-colors hover:bg-gray-50">
-        <Bot className="size-5 text-blue-500" />
-        <span className="text-sm font-medium text-slate-700">AI 분석가와 대화하기</span>
-      </button>
+        <div className="h-px bg-slate-100" />
+
+        {/* 기업분석 섹션 */}
+        <div className="px-6 py-5">
+          <div className="mb-4 flex items-center gap-1.5 text-xs text-slate-500">
+            <Info className="size-3.5 shrink-0" />
+            <span>DART 공시자료를 바탕으로 핵심 내용을 요약했어요</span>
+          </div>
+
+          {hasProspectus ? (
+            <div className="flex flex-col gap-5">
+              {PROSPECTUS_SECTIONS.map(({ key, label, Icon, color, bg }) => {
+                const text = analysis?.prospectusSum?.[key]
+                if (!text) return null
+                return (
+                  <div key={key} className="flex flex-col gap-2">
+                    <div className="flex items-center gap-2">
+                      <div className={`flex size-6 items-center justify-center rounded-md ${bg}`}>
+                        <Icon className={`size-3.5 ${color}`} />
+                      </div>
+                      <span className="text-sm font-semibold text-slate-800">{label}</span>
+                    </div>
+                    <p className="pl-8 text-sm leading-relaxed text-slate-600">{text}</p>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <p className="text-sm leading-relaxed text-slate-500">분석 요약 데이터가 아직 없습니다.</p>
+          )}
+        </div>
+
+        {/* 실적 차트 */}
+        {chartData.length > 0 && (
+          <>
+            <div className="h-px bg-slate-100" />
+
+            <div className="px-6 py-5">
+              <div className="mb-5 flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <BarChart2 className="size-4 text-slate-500" />
+                  <span className="text-sm font-semibold text-slate-800">
+                    최근 {chartData.length}개년 실적 추이
+                  </span>
+                </div>
+                <span className="text-xs text-slate-400">(단위: 억원)</span>
+              </div>
+
+              <div className="h-40">
+                <PerformanceChart data={chartData} latestYear={latestYear} />
+              </div>
+
+              <div className="mt-3 flex items-center justify-center gap-5">
+                <div className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-blue-200" />
+                  <span className="text-xs text-slate-500">매출액</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-blue-500" />
+                  <span className="text-xs text-slate-500">영업이익</span>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* 재무제표 분석 */}
+        {financeParagraphs.length > 0 && (
+          <>
+            <div className="h-px bg-slate-100" />
+
+            <div className="px-6 py-5">
+              <div className="mb-4 flex items-center gap-1.5">
+                <FileText className="size-4 text-slate-500" />
+                <span className="text-sm font-semibold text-slate-800">재무제표 분석</span>
+              </div>
+              <div className="flex flex-col gap-4">
+                {financeParagraphs.map((paragraph, i) => (
+                  <div key={i} className="flex items-start gap-3">
+                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-500">
+                      {i + 1}
+                    </span>
+                    <p className="text-sm leading-relaxed text-slate-600">{paragraph}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   )
 }

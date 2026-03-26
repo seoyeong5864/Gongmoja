@@ -33,4 +33,7 @@ public interface IpoRepository extends JpaRepository<Ipo, Integer> {
         ORDER BY i.subStartDt ASC
     """)
     List<Ipo> findIposScheduledBetween(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+
+    @Query("SELECT i FROM Ipo i JOIN FETCH i.company WHERE i.status = :status")
+    List<Ipo> findByStatus(@Param("status") IpoStatus status);
 }

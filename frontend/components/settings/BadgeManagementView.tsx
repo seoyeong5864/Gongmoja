@@ -1,68 +1,9 @@
 'use client'
 
-import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, Info, Zap, Award, Gem, ShieldCheck } from 'lucide-react'
+import { ChevronLeft, Info, Award } from 'lucide-react'
 import { cn } from '@/lib/utils'
-
-interface Badge {
-  id: string
-  name: string
-  description: string
-  obtained: boolean
-  date?: string
-  isRepresentative?: boolean
-  progress?: { current: number; total: number }
-  icon: React.ElementType
-  iconBg: string
-  iconColor: string
-}
-
-const BADGES: Badge[] = [
-  {
-    id: 'speed-seller',
-    name: '빛의 속도 매도자',
-    description: '상장 직후 1분 이내 매도 이력 보유',
-    obtained: true,
-    date: '최근 달성: 2023.10.15',
-    isRepresentative: true,
-    icon: Zap,
-    iconBg: 'bg-orange-100',
-    iconColor: 'text-orange-500',
-  },
-  {
-    id: 'top-profit',
-    name: '수익률 상위 1%',
-    description: '연간 누적 수익률 상위 1% 달성',
-    obtained: true,
-    date: '달성일: 2023.09.20',
-    isRepresentative: false,
-    icon: Award,
-    iconBg: 'bg-purple-100',
-    iconColor: 'text-purple-500',
-  },
-  {
-    id: 'pro-subscriber',
-    name: '프로 청약러',
-    description: '연간 청약 참여 50회 이상',
-    obtained: false,
-    progress: { current: 42, total: 50 },
-    icon: Gem,
-    iconBg: 'bg-blue-100',
-    iconColor: 'text-blue-400',
-  },
-  {
-    id: 'subscription-cert',
-    name: '청약 완료 인증',
-    description: 'LG에너지솔루션 청약 참여 인증',
-    obtained: true,
-    date: '인증일: 2022.01.27',
-    isRepresentative: false,
-    icon: ShieldCheck,
-    iconBg: 'bg-green-100',
-    iconColor: 'text-green-600',
-  },
-]
+import { useBadges, useToggleBadge } from '@/hooks/queries/useBadgeQueries'
 
 interface ToggleProps {
   checked: boolean
@@ -93,12 +34,8 @@ function Toggle({ checked, disabled = false, onChange }: ToggleProps) {
 
 export function BadgeManagementView() {
   const router = useRouter()
-  const [activeBadge, setActiveBadge] = useState<string | null>('speed-seller')
-
-  const toggleBadge = (id: string, obtained: boolean) => {
-    if (!obtained) return
-    setActiveBadge((prev) => (prev === id ? null : id))
-  }
+  const { data: badges } = useBadges()
+  const { mutate: toggleBadge, variables: pendingBadgeId, isPending } = useToggleBadge()
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -130,85 +67,64 @@ export function BadgeManagementView() {
           </div>
 
           {/* 뱃지 카드 목록 */}
-          {BADGES.map((badge) => {
-            const isEnabled = activeBadge === badge.id
-            const progress = badge.progress
-            const progressPct = progress
-              ? Math.round((progress.current / progress.total) * 100)
-              : 0
-
-            return (
-              <div key={badge.id} className="rounded-2xl bg-white p-4 shadow-sm">
-                {/* 뱃지 헤더 */}
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    {/* 아이콘 */}
-                    <div
-                      className={cn(
-                        'flex size-12 items-center justify-center rounded-full',
-                        badge.obtained ? badge.iconBg : 'bg-gray-100',
-                      )}
-                    >
-                      <badge.icon
-                        className={cn(
-                          'size-6',
-                          badge.obtained ? badge.iconColor : 'text-gray-400',
-                        )}
+          {badges.map((badge) => (
+            <div key={badge.badgeId} className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-3">
+                  {/* 아이콘 */}
+                  <div
+                    className={cn(
+                      'flex size-12 items-center justify-center rounded-full',
+                      badge.isEarned ? 'bg-blue-100' : 'bg-gray-100',
+                    )}
+                  >
+                    {badge.iconUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={badge.iconUrl}
+                        alt={badge.name}
+                        className={cn('size-7 object-contain', !badge.isEarned && 'opacity-40 grayscale')}
                       />
-                    </div>
-
-                    {/* 이름 + 획득 상태 */}
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-sm font-bold text-gray-900">{badge.name}</span>
-                        {badge.obtained ? (
-                          <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700">
-                            획득 완료
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500">
-                            미획득
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 text-xs text-gray-500">{badge.description}</p>
-                    </div>
+                    ) : (
+                      <Award
+                        className={cn('size-6', badge.isEarned ? 'text-blue-500' : 'text-gray-400')}
+                      />
+                    )}
                   </div>
 
-                  {/* 토글 */}
-                  <Toggle
-                    checked={isEnabled}
-                    disabled={!badge.obtained}
-                    onChange={() => toggleBadge(badge.id, badge.obtained)}
-                  />
+                  {/* 이름 + 획득 상태 */}
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-sm font-bold text-gray-900">{badge.name}</span>
+                      {badge.isEarned ? (
+                        <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700">
+                          획득 완료
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500">
+                          미획득
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-gray-500">{badge.description}</p>
+                  </div>
                 </div>
 
-                {/* 진행률 바 (미획득 뱃지) */}
-                {progress && (
-                  <div className="mt-3">
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100">
-                      <div
-                        className="h-full rounded-full bg-blue-500 transition-all"
-                        style={{ width: `${progressPct}%` }}
-                      />
-                    </div>
-                    <div className="mt-1 flex justify-end">
-                      <span className="text-xs font-medium text-blue-500">
-                        {progress.current} / {progress.total}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* 달성일 / 대표 뱃지 */}
-                {badge.date && (
-                  <div className="mt-3 border-t border-gray-100 pt-2.5">
-                    <span className="text-xs text-gray-400">{badge.date}</span>
-                  </div>
-                )}
+                {/* 토글 */}
+                <Toggle
+                  checked={false}
+                  disabled={!badge.isEarned || (isPending && pendingBadgeId === badge.badgeId)}
+                  onChange={() => toggleBadge(badge.badgeId)}
+                />
               </div>
-            )
-          })}
+            </div>
+          ))}
+
+          {badges.length === 0 && (
+            <div className="rounded-2xl bg-white p-8 text-center text-sm text-gray-400">
+              획득한 뱃지가 없습니다.
+            </div>
+          )}
         </div>
       </main>
     </div>

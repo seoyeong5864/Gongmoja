@@ -21,6 +21,8 @@ import com.ssafy.ipo.ipo.domain.Company;
 import com.ssafy.ipo.ipo.domain.CompanyRepository;
 import com.ssafy.ipo.member.domain.Member;
 import com.ssafy.ipo.member.domain.MemberRepository;
+import com.ssafy.ipo.notification.application.NotificationService;
+import com.ssafy.ipo.notification.domain.SourceType;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +40,7 @@ public class CommunityService {
     private final CommentLikeRepository commentLikeRepository;
     private final MemberRepository memberRepository;
     private final CompanyRepository companyRepository;
+    private final NotificationService notificationService;
 
     public List<PostResponse> getPosts(Integer companyId) {
 
@@ -136,7 +139,27 @@ public class CommunityService {
                 .build();
 
         post.incrementCommentCount();
-        return replyRepository.save(reply).getReplyId();
+        Integer savedReplyId = replyRepository.save(reply).getReplyId();
+
+        // 게시글 작성자에게 알림 전송 (본인이 쓴 글이 아닐 때만)
+        if (!post.getMember().getMemberId().equals(memberId)) {
+            String title = "내 게시글에 새로운 댓글이 달렸습니다.";
+            String content = String.format("[%s] 글에 댓글: %s",
+                    post.getTitle().length() > 10 ? post.getTitle().substring(0, 10) + "..." : post.getTitle(),
+                    req.content().length() > 20 ? req.content().substring(0, 20) + "..." : req.content());
+
+            notificationService.sendNotification(
+                    post.getMember().getMemberId(), // 수신자 (게시글 작성자)
+                    memberId,                      // 행위자 (댓글 작성자)
+                    "COMMENT",                     // 알림 타입 코드
+                    SourceType.POST,               // 소스 타입
+                    post.getPostId(),              // 소스 ID
+                    title,
+                    content
+            );
+        }
+
+        return savedReplyId;
     }
 
     @Transactional

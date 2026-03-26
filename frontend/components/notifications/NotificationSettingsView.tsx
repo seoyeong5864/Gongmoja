@@ -1,24 +1,31 @@
 'use client'
 
-import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import {
+  useNotificationSettings,
+  useUpdateNotificationSettings,
+} from '@/hooks/queries/useNotificationQueries'
+import type { NotificationSettings } from '@/types/notification'
 
 type AlarmTarget = 'all' | 'bookmarked'
 
 interface ToggleProps {
   checked: boolean
   onChange: () => void
+  disabled?: boolean
 }
 
-function Toggle({ checked, onChange }: ToggleProps) {
+function Toggle({ checked, onChange, disabled }: ToggleProps) {
   return (
     <button
       onClick={onChange}
+      disabled={disabled}
       className={cn(
         'relative flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-200',
         checked ? 'bg-blue-500' : 'bg-gray-300',
+        disabled && 'opacity-50',
       )}
     >
       <span
@@ -31,19 +38,29 @@ function Toggle({ checked, onChange }: ToggleProps) {
   )
 }
 
+function getAlarmTarget(settings: NotificationSettings): AlarmTarget {
+  return settings.ipoAll ? 'all' : 'bookmarked'
+}
+
 export function NotificationSettingsView() {
   const router = useRouter()
-  const [alarmTarget, setAlarmTarget] = useState<AlarmTarget>('all')
-  const [settings, setSettings] = useState({
-    subscriptionDay: true,
-    listingDayBefore: true,
-    listingDay30Min: false,
-    communityComment: true,
-    communityMention: true,
-  })
+  const { data: settings } = useNotificationSettings()
+  const { mutate: updateSettings, isPending } = useUpdateNotificationSettings()
 
-  const toggle = (key: keyof typeof settings) => {
-    setSettings((prev) => ({ ...prev, [key]: !prev[key] }))
+  const alarmTarget = getAlarmTarget(settings)
+
+  const handleAlarmTargetChange = (target: AlarmTarget) => {
+    const { updatedAt: _, ...rest } = settings
+    if (target === 'all') {
+      updateSettings({ ...rest, ipoAll: true, ipoWatchlist: false })
+    } else {
+      updateSettings({ ...rest, ipoAll: false, ipoWatchlist: true })
+    }
+  }
+
+  const handleToggle = (key: keyof Omit<NotificationSettings, 'updatedAt' | 'ipoAll' | 'ipoWatchlist'>) => {
+    const { updatedAt: _, ...rest } = settings
+    updateSettings({ ...rest, [key]: !settings[key] })
   }
 
   return (
@@ -56,7 +73,7 @@ export function NotificationSettingsView() {
         >
           <ChevronLeft className="size-5 text-gray-700" />
         </button>
-        <h1 className="flex-1 text-center text-base font-bold text-gray-900">알림 내역 관리</h1>
+        <h1 className="flex-1 text-center text-base font-bold text-gray-900">알림 설정</h1>
         <div className="size-8" />
       </header>
 
@@ -70,7 +87,8 @@ export function NotificationSettingsView() {
             <div className="flex flex-col gap-2">
               {/* 전체 공모주 알림 */}
               <button
-                onClick={() => setAlarmTarget('all')}
+                onClick={() => handleAlarmTargetChange('all')}
+                disabled={isPending}
                 className={cn(
                   'flex w-full items-start justify-between rounded-xl border-2 bg-white p-4 text-left transition-colors',
                   alarmTarget === 'all' ? 'border-blue-500' : 'border-gray-200',
@@ -98,7 +116,8 @@ export function NotificationSettingsView() {
 
               {/* 북마크한 공모주 알림 */}
               <button
-                onClick={() => setAlarmTarget('bookmarked')}
+                onClick={() => handleAlarmTargetChange('bookmarked')}
+                disabled={isPending}
                 className={cn(
                   'flex w-full items-start justify-between rounded-xl border-2 bg-white p-4 text-left transition-colors',
                   alarmTarget === 'bookmarked' ? 'border-blue-500' : 'border-gray-200',
@@ -133,24 +152,27 @@ export function NotificationSettingsView() {
               <div className="flex items-center justify-between px-4 py-3.5">
                 <span className="text-sm font-medium text-gray-900">청약 당일 알림</span>
                 <Toggle
-                  checked={settings.subscriptionDay}
-                  onChange={() => toggle('subscriptionDay')}
+                  checked={settings.ipoSubscriptionDay}
+                  onChange={() => handleToggle('ipoSubscriptionDay')}
+                  disabled={isPending}
                 />
               </div>
               <div className="mx-4 h-px bg-gray-100" />
               <div className="flex items-center justify-between px-4 py-3.5">
                 <span className="text-sm font-medium text-gray-900">상장 전날 알림</span>
                 <Toggle
-                  checked={settings.listingDayBefore}
-                  onChange={() => toggle('listingDayBefore')}
+                  checked={settings.ipoListingDayBefore}
+                  onChange={() => handleToggle('ipoListingDayBefore')}
+                  disabled={isPending}
                 />
               </div>
               <div className="mx-4 h-px bg-gray-100" />
               <div className="flex items-center justify-between px-4 py-3.5">
                 <span className="text-sm font-medium text-gray-900">상장일 30분 전 알림</span>
                 <Toggle
-                  checked={settings.listingDay30Min}
-                  onChange={() => toggle('listingDay30Min')}
+                  checked={settings.ipoListing30minBefore}
+                  onChange={() => handleToggle('ipoListing30minBefore')}
+                  disabled={isPending}
                 />
               </div>
             </div>
@@ -166,8 +188,9 @@ export function NotificationSettingsView() {
                   <p className="mt-0.5 text-xs text-gray-500">내 게시글에 달린 댓글을 알려드려요</p>
                 </div>
                 <Toggle
-                  checked={settings.communityComment}
-                  onChange={() => toggle('communityComment')}
+                  checked={settings.comment}
+                  onChange={() => handleToggle('comment')}
+                  disabled={isPending}
                 />
               </div>
               <div className="mx-4 h-px bg-gray-100" />
@@ -177,8 +200,9 @@ export function NotificationSettingsView() {
                   <p className="mt-0.5 text-xs text-gray-500">내 댓글의 멘션 소식을 알려드려요</p>
                 </div>
                 <Toggle
-                  checked={settings.communityMention}
-                  onChange={() => toggle('communityMention')}
+                  checked={settings.mention}
+                  onChange={() => handleToggle('mention')}
+                  disabled={isPending}
                 />
               </div>
             </div>

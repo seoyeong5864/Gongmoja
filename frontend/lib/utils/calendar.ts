@@ -44,10 +44,10 @@ export function buildEventMap(items: IpoItem[]): Record<string, CalendarEvent[]>
     }
 
     // 상장일
-    addEvent(item, item.listingDate.slice(0, 10), 'LISTING')
+    if (item.listingDate) addEvent(item, item.listingDate.slice(0, 10), 'LISTING')
 
     // 환불일
-    addEvent(item, item.refundDate.slice(0, 10), 'REFUND')
+    if (item.refundDate) addEvent(item, item.refundDate.slice(0, 10), 'REFUND')
   }
 
   return eventMap

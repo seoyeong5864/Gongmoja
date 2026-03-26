@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.YearMonth;
 import java.util.Date;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,8 +22,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "IPO", description = "공모주 API")
 @RestController
-@RequestMapping("/api/ipo")
+@RequestMapping("/ipo")
 @RequiredArgsConstructor
+@Slf4j
 public class IpoController {
 
     private final IpoService ipoService;
