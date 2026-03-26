@@ -9,8 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 export default async function CalendarPage() {
   const cookieStore = await cookies()
-  const isLoggedIn =
-    process.env.NODE_ENV === 'development' ? true : !!cookieStore.get('SESSION_TOKEN')?.value
+  const isLoggedIn = !!cookieStore.get('SESSION_TOKEN')?.value
 
   const now = new Date()
   const year = now.getFullYear()
