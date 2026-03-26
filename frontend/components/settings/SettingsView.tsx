@@ -1,16 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { User, ChevronRight, BadgeCheck, Clock, Bell, Landmark, Lock } from 'lucide-react'
+import { User, ChevronRight, Clock, Bell, Lock } from 'lucide-react'
 import { useLogout, useMemberName } from '@/hooks/queries/useMemberQueries'
 
 const MENU_ITEMS = [
-  {
-    icon: BadgeCheck,
-    label: '뱃지 관리',
-    sub: 'Fast Seller, High Profit, Pro Subscriber',
-    href: '/settings/badges',
-  },
   {
     icon: Clock,
     label: '이름 변경',
@@ -22,12 +16,6 @@ const MENU_ITEMS = [
     label: '알림 설정',
     sub: null,
     href: '/notifications/settings',
-  },
-  {
-    icon: Landmark,
-    label: '증권사 연동',
-    sub: null,
-    href: '/settings/brokers',
   },
 ]
 
@@ -75,10 +63,6 @@ export function SettingsView({ isLoggedIn }: SettingsViewProps) {
                   <p className="text-sm font-bold text-slate-900">{displayName}</p>
                 </div>
               </div>
-              <div className="mt-3 flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2">
-                <span className="text-sm text-gray-500">보유 뱃지</span>
-                <span className="text-sm font-bold text-blue-500">5개</span>
-              </div>
             </div>
           </div>
           <div className="absolute inset-0 flex items-center justify-center">
@@ -121,10 +105,6 @@ export function SettingsView({ isLoggedIn }: SettingsViewProps) {
           <div>
             <p className="text-sm font-bold text-slate-900">{displayName}</p>
           </div>
-        </div>
-        <div className="mt-3 flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2">
-          <span className="text-sm text-gray-500">보유 뱃지</span>
-          <span className="text-sm font-bold text-blue-500">5개</span>
         </div>
       </div>
 
