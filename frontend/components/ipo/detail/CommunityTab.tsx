@@ -1,12 +1,12 @@
 'use client'
 
 import { Suspense, useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { User, Heart, MessageCircle, MoreHorizontal, CornerDownRight, Pencil, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatRelativeTime } from '@/lib/utils/format'
 import {
   usePosts,
-  usePostDetail,
   useCreatePost,
   useTogglePostLike,
   useReplies,
@@ -262,15 +262,6 @@ function ReplySectionLoader({ postId, currentUserNickname }: ReplySectionProps) 
   )
 }
 
-function PostContent({ postId, title }: { postId: number; title: string }) {
-  const { data } = usePostDetail(postId)
-  return (
-    <div className="mt-2.5 pl-11.5">
-      {title && <p className="text-sm font-bold text-slate-900">{title}</p>}
-      {data?.content && <p className="mt-0.5 text-sm text-slate-700">{data.content}</p>}
-    </div>
-  )
-}
 
 interface CommunityTabProps {
   companyId: number
@@ -359,17 +350,20 @@ export function CommunityTab({
             <div key={post.postId}>
               {i > 0 && <div className="mx-4 h-px bg-gray-100" />}
               <div className="px-4 py-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gray-200">
-                    <User className="size-4 text-gray-500" />
+                <Link href={`/community/posts/${post.postId}`} className="block">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gray-200">
+                      <User className="size-4 text-gray-500" />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-sm font-semibold text-slate-800">{post.authorNickname}</span>
+                      <span className="text-xs text-gray-400">{formatRelativeTime(post.createdAt)}</span>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm font-semibold text-slate-800">{post.authorNickname}</span>
-                    <span className="text-xs text-gray-400">{formatRelativeTime(post.createdAt)}</span>
+                  <div className="mt-2.5 pl-11.5">
+                    {post.title && <p className="text-sm font-bold text-slate-900">{post.title}</p>}
                   </div>
-                </div>
-
-                <PostContent postId={post.postId} title={post.title} />
+                </Link>
 
                 <div className="mt-2.5 flex items-center gap-4 pl-11.5">
                   <button onClick={() => toggleLike(post.postId)} className="flex items-center gap-1">

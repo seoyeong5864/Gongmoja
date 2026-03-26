@@ -8,6 +8,19 @@ export interface PostListItem {
   createdAt: string
 }
 
+export interface PostDetail {
+  postId: number
+  companyName: string
+  title: string
+  content: string
+  authorNickname: string
+  authorProfile: string | null
+  likeCount: number
+  commentCount: number
+  createdAt: string
+  isLiked: boolean
+}
+
 export interface ReplyItem {
   replyId: number
   authorNickname: string
