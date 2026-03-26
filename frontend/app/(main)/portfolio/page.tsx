@@ -25,13 +25,17 @@ export default async function PortfolioPage() {
     return (
       <div className="flex flex-col gap-4 p-4">
         {/* 로그인 유도 카드 */}
-        <div className="flex flex-col items-center gap-3 rounded-2xl bg-white px-6 py-8 shadow-sm text-center">
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-white px-6 py-8 text-center shadow-sm">
           <div className="flex size-14 items-center justify-center rounded-full bg-blue-50">
             <Lock className="size-6 text-blue-400" />
           </div>
           <div>
-            <p className="text-base font-bold text-slate-900">로그인하고 더 많은 정보를 확인하세요</p>
-            <p className="mt-1 text-xs text-gray-500">나만의 포트폴리오와 맞춤 알림을 받아보세요.</p>
+            <p className="text-base font-bold text-slate-900">
+              로그인하고 더 많은 정보를 확인하세요
+            </p>
+            <p className="mt-1 text-xs text-gray-500">
+              나만의 포트폴리오와 맞춤 알림을 받아보세요.
+            </p>
           </div>
           <Link
             href="/login"
@@ -43,16 +47,20 @@ export default async function PortfolioPage() {
 
         {/* 흐릿한 포트폴리오 프리뷰 */}
         <div className="relative overflow-hidden rounded-2xl">
-          <div className="pointer-events-none select-none blur-sm">
+          <div className="pointer-events-none blur-sm select-none">
             {/* 요약 */}
             <section className="flex flex-col gap-2">
               <div className="relative overflow-hidden rounded-2xl bg-blue-500 p-4">
                 <p className="text-sm text-blue-100">총 수익</p>
                 <p className="mt-1 text-3xl font-bold text-white">+420,000원</p>
-                <TrendingUp className="absolute right-4 top-4 size-6 text-blue-300" />
+                <TrendingUp className="absolute top-4 right-4 size-6 text-blue-300" />
               </div>
               <div className="grid grid-cols-3 gap-2">
-                {[['누적 수익률', '+17.9%'], ['총 참여 횟수', '17건'], ['승률', '71%']].map(([label, value]) => (
+                {[
+                  ['누적 수익률', '+17.9%'],
+                  ['총 참여 횟수', '17건'],
+                  ['승률', '71%'],
+                ].map(([label, value]) => (
                   <div key={label} className="flex flex-col gap-1 rounded-2xl bg-white p-3">
                     <span className="text-xs text-gray-400">{label}</span>
                     <span className="text-sm font-bold text-blue-500">{value}</span>
@@ -98,13 +106,18 @@ export default async function PortfolioPage() {
                 <div className="flex h-[130px] items-end gap-1">
                   {[2, 3, 5, 3, 4, 1, 2, 4, 3, 5, 2, 3].map((v, i) => (
                     <div key={i} className="flex h-full flex-1 flex-col items-center justify-end">
-                      <div className="w-full max-w-8 rounded-t-md bg-blue-100" style={{ height: v * 16 }} />
+                      <div
+                        className="w-full max-w-8 rounded-t-md bg-blue-100"
+                        style={{ height: v * 16 }}
+                      />
                     </div>
                   ))}
                 </div>
                 <div className="mt-2 flex gap-1">
                   {Array.from({ length: 12 }, (_, i) => (
-                    <span key={i} className="flex-1 text-center text-xs text-gray-400">{i + 1}월</span>
+                    <span key={i} className="flex-1 text-center text-xs text-gray-400">
+                      {i + 1}월
+                    </span>
                   ))}
                 </div>
               </div>
@@ -112,10 +125,10 @@ export default async function PortfolioPage() {
           </div>
 
           {/* 오버레이 배지 */}
-          <div className="absolute inset-0 flex items-start justify-center pt-10">
+          <div className="absolute inset-0 flex items-start justify-center pt-8">
             <div className="flex items-center gap-1.5 rounded-full bg-white/90 px-4 py-2 shadow-md">
               <Lock className="size-3.5 text-gray-500" />
-              <span className="text-xs font-medium text-gray-700">로그인 후 포트폴리오를 이용할 수 있어요</span>
+              <span className="text-xs font-medium text-gray-700">로그인이 필요한 메뉴입니다</span>
             </div>
           </div>
         </div>
@@ -201,5 +214,6 @@ function PortfolioPageSkeleton() {
         <Skeleton className="mb-4 h-4 w-28" />
         <Skeleton className="h-48 w-full rounded-2xl" />
       </section>
+    </div>
   )
 }
