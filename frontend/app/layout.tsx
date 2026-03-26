@@ -31,6 +31,12 @@ export default function RootLayout({
       <head>
         <meta name="theme-color" content="#FFF" />
         <meta name="mobile-web-app-capable" content="yes" />
+        <script dangerouslySetInnerHTML={{ __html: `
+          window.addEventListener('beforeinstallprompt', function(e) {
+            e.preventDefault();
+            window.__pwaInstallPrompt = e;
+          });
+        `}} />
       </head>
       <body className={`${pretendard.variable} antialiased`}>
         <QueryProvider>
