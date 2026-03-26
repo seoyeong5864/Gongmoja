@@ -48,6 +48,12 @@ public class MemberService {
         member.changeNickname(nickname);
     }
 
+    public String getMemberName(Integer memberId) {
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
+        return member.getName();
+    }
+
     public record MemberResult(Member member, boolean isNew) {
     }
 }

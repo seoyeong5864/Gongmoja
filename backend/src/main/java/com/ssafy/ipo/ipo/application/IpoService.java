@@ -15,6 +15,7 @@ import com.ssafy.ipo.ipo.presentation.dto.response.IpoOverviewResponse;
 import com.ssafy.ipo.ipo.presentation.dto.response.IpoScheduleResponse;
 import java.time.YearMonth;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +30,7 @@ import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 @Transactional(readOnly = true)
 public class IpoService {
 
@@ -100,7 +102,7 @@ public class IpoService {
         Set<Integer> bookmarkedIpoIds = memberId != null
                 ? userIpoRepository.findIpoIdsByMemberId(memberId)
                 : Collections.emptySet();
-
+        log.info("seok  "+bookmarkedIpoIds.toString());
         List<Ipo> ipos = ipoRepository.findIposScheduledBetween(startOfMonth, endOfMonth);
         return IpoScheduleResponse.of(ipos, LocalDateTime.now(ZoneId.of("Asia/Seoul")), bookmarkedIpoIds);
     }
