@@ -1,6 +1,6 @@
 {
-  "name": "공모주 알리미",
-  "short_name": "공모주",
+  "name": "공모자",
+  "short_name": "공모자",
   "description": "공모주 일정 및 알림 서비스",
   "start_url": "/home",
   "display": "standalone",
