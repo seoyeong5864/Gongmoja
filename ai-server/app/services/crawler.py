@@ -12,6 +12,7 @@ from typing import Optional
 
 from bs4 import BeautifulSoup
 from loguru import logger
+from app.services.company_filters import is_spac_company_name
 
 
 # ────────────────────────────────────────────────────────────────
@@ -227,6 +228,8 @@ def _collect_nos_from_list_page(
             # 날짜 접두사 제거 ("03/31 리센스메디컬" → "리센스메디컬")
             company_name = re.sub(r"^\d{2}/\d{2}\s+", "", company_name).strip()
             if not company_name:
+                continue
+            if is_spac_company_name(company_name):
                 continue
 
             result[no] = company_name
@@ -671,6 +674,8 @@ def crawl_38com(
     for no in sorted(all_nos, key=lambda x: int(x) if x.isdigit() else 0, reverse=True):
         raw = _parse_detail_page(no, company_name_hint=all_nos[no])
         if raw is None:
+            continue
+        if is_spac_company_name(raw.company_name):
             continue
 
         # 상장일 기준 필터 (과거 데이터 도달 시 조기 종료)

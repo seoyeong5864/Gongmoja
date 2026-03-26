@@ -5,7 +5,7 @@ from sqlalchemy import and_, or_, select
 
 from app.core.database import async_session_factory
 from app.core.database import get_sync_session
-from app.models.db_models import Ipo, IpoAnalysis
+from app.models.db_models import Company, Ipo, IpoAnalysis
 from app.scheduler.celery_app import celery_app
 from app.services.crawler import crawl_38com as _crawl_38com
 from app.services.dart_client import enrich_and_save_ipo_from_dart as _enrich_and_save_ipo_from_dart
@@ -15,6 +15,7 @@ from app.services.ipo_service import (
     enrich_ipo_brokers_from_dart as _enrich_ipo_brokers_from_dart,
 )
 from app.services.kis_client import collect_and_save_kis_ipo as _collect_and_save_kis_ipo
+from app.services.company_filters import is_spac_company_name
 from app.services.prospectus_summary_service import generate_and_save_prospectus_summary
 
 
@@ -89,7 +90,8 @@ def _select_eligible_ipo_ids_for_analysis(*, limit: int = 0) -> list[int]:
     s = get_sync_session()
     try:
         stmt = (
-            select(Ipo.ipo_id)
+            select(Ipo.ipo_id, Company.company_name)
+            .join(Company, Company.company_id == Ipo.company_id)
             .outerjoin(IpoAnalysis, IpoAnalysis.ipo_id == Ipo.ipo_id)
             .where(
                 and_(
@@ -111,7 +113,8 @@ def _select_eligible_ipo_ids_for_analysis(*, limit: int = 0) -> list[int]:
         )
         if limit and limit > 0:
             stmt = stmt.limit(limit)
-        return list(s.execute(stmt).scalars().all())
+        rows = s.execute(stmt).all()
+        return [ipo_id for ipo_id, company_name in rows if not is_spac_company_name(company_name)]
     finally:
         s.close()
 

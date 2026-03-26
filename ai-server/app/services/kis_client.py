@@ -12,6 +12,7 @@ from tenacity import retry, stop_after_attempt, wait_exponential
 from app.core.config import settings
 from app.core.database import get_sync_session
 from app.models.db_models import Broker, Company, Ipo, IpoBroker, IpoStatus
+from app.services.company_filters import is_spac_company_name
 
 CHUNK_SIZE = 100
 KIS_TOKEN_CACHE_KEY = "kis:token"
@@ -413,6 +414,8 @@ def save_pub_offer_to_db(rows: list[dict[str, Any]]) -> tuple[int, int]:
             for row in chunk:
                 stock_code = row.get("stock_code")
                 if not stock_code:
+                    continue
+                if is_spac_company_name(row.get("company_name")):
                     continue
                 company = session.execute(
                     select(Company).where(Company.stock_code == stock_code)

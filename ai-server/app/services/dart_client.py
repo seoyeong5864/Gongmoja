@@ -14,6 +14,7 @@ from sqlalchemy import select
 from app.core.config import settings
 from app.core.database import get_sync_session
 from app.models.db_models import Company, Ipo, IpoStatus, CompanyFinance
+from app.services.company_filters import is_spac_company_name
 
 DART_BASE = "https://opendart.fss.or.kr/api"
 _corp_code_map: dict[str, str] | None = None
@@ -434,6 +435,9 @@ def enrich_and_save_ipo_from_dart(
             total_processed += 1
             stock_code = company.stock_code
             company_name = company.company_name
+            if is_spac_company_name(company_name):
+                skipped += 1
+                continue
             if not stock_code:
                 skipped += 1
                 continue
@@ -504,6 +508,8 @@ def enrich_and_save_financials_from_dart(
         bsns_year = cur_year - 1 
         
         for comp in companies:
+            if is_spac_company_name(comp.company_name):
+                continue
             # 이미 재무 데이터가 있고 only_missing=True이면 스킵
             if only_missing:
                 existing = session.execute(
@@ -553,6 +559,8 @@ def enrich_and_save_financials_from_dart(
 
 def fetch_putback_option(company_name: str) -> bool | None:
     """회사명으로 DART에서 환매청구권 여부만 조회하는 편의용 래퍼."""
+    if is_spac_company_name(company_name):
+        return None
     # 상장 예정일 수도 있으므로 stock_code 없이 이름으로만 조회 시도
     data = enrich_ipo_from_dart("", company_name=company_name)
     if data and "put_back_option" in data:

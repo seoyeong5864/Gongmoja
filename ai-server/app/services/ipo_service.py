@@ -12,6 +12,7 @@ from app.core.database import get_sync_session
 from app.models.db_models import Company, Ipo, IpoBroker, Broker, CompanyFinance, IpoStatus
 from app.services import crawler, dart_client, kis_client
 from app.services.crawler import RawIpoData
+from app.services.company_filters import is_spac_company_name
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,8 @@ async def save_ipos_to_db(db: AsyncSession, raw_ipos: list[RawIpoData]) -> None:
 
     for raw in raw_ipos:
         if not raw.company_name:
+            continue
+        if is_spac_company_name(raw.company_name):
             continue
             
         company = None
@@ -197,6 +200,8 @@ def enrich_ipo_initial_prices(only_null: bool = True, force_update: bool = False
     updated_count = 0
     for ipo in missing_ipos:
         company = ipo.company
+        if is_spac_company_name(company.company_name):
+            continue
         if not ipo.listing_dt:
             continue
             
@@ -263,6 +268,8 @@ def enrich_ipo_initial_prices_v2(start_dt_str: str = "2024-01-01", force_update:
         
     updated = 0
     for item in scraped_data:
+        if is_spac_company_name(item["company_name"]):
+            continue
         norm_name = normalize_company_name(item["company_name"])
         matches = ipo_map.get(norm_name)
         if not matches: continue
@@ -306,6 +313,8 @@ def enrich_ipo_putback_option() -> dict[str, Any]:
     updated_count = 0
     for ipo in ipos:
         company = ipo.company
+        if is_spac_company_name(company.company_name):
+            continue
         # DART에서 환매청구권 여부 조회
         has_option = dart_client.fetch_putback_option(company.company_name)
         if has_option is not None:
@@ -350,6 +359,8 @@ def enrich_ipo_brokers_from_dart() -> dict[str, Any]:
         logger.info("[DART broker] 브로커 미보유 IPO %d건 보강 시작", len(ipos))
         updated = 0
         for ipo, company in ipos:
+            if is_spac_company_name(company.company_name):
+                continue
             corp_code = get_corp_code_by_stock_code(
                 company.stock_code, company_name=company.company_name
             )
