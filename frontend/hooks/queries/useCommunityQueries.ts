@@ -6,12 +6,15 @@ import {
   fetchPostDetail,
   fetchReplies,
   createPost,
+  updatePost,
+  deletePost,
   createReply,
   updateReply,
   deleteReply,
   togglePostLike,
   toggleReplyLike,
 } from '@/lib/api/community'
+import type { ReplyItem } from '@/types/community'
 
 export const communityKeys = {
   all: ['community'] as const,
@@ -41,6 +44,27 @@ export function useReplies(postId: number) {
     queryKey: communityKeys.replies(postId),
     queryFn: () => fetchReplies(postId),
     staleTime: 1000 * 30,
+  })
+}
+
+export function useUpdatePost(companyId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ postId, title, content }: { postId: number; title: string; content: string }) =>
+      updatePost(postId, { title, content }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: communityKeys.posts(companyId) })
+    },
+  })
+}
+
+export function useDeletePost(companyId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: deletePost,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: communityKeys.posts(companyId) })
+    },
   })
 }
 
@@ -101,7 +125,24 @@ export function useToggleReplyLike(postId: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: toggleReplyLike,
-    onSuccess: () => {
+    onMutate: async (replyId: number) => {
+      await queryClient.cancelQueries({ queryKey: communityKeys.replies(postId) })
+      const previous = queryClient.getQueryData<ReplyItem[]>(communityKeys.replies(postId))
+      queryClient.setQueryData<ReplyItem[]>(communityKeys.replies(postId), (old) =>
+        old?.map((r) =>
+          r.replyId === replyId
+            ? { ...r, isLiked: !r.isLiked, likeCount: r.isLiked ? r.likeCount - 1 : r.likeCount + 1 }
+            : r,
+        ),
+      )
+      return { previous }
+    },
+    onError: (_err, _replyId, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(communityKeys.replies(postId), context.previous)
+      }
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: communityKeys.replies(postId) })
     },
   })
