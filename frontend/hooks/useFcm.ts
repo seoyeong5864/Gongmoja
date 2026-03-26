@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { getFirebaseMessaging, getToken, onMessage } from '@/lib/firebase'
 import { apiBrowser } from '@/lib/api-client-browser'
+import { notificationKeys } from '@/lib/query-keys'
 import type { SpringApiResponse } from '@/types/api'
 
 const VAPID_KEY = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY
@@ -39,6 +41,8 @@ async function requestPermissionAndGetToken(): Promise<string | null> {
 }
 
 export function useFcm() {
+  const queryClient = useQueryClient()
+
   useEffect(() => {
     requestPermissionAndGetToken().then((token) => {
       if (token) {
@@ -52,6 +56,9 @@ export function useFcm() {
     if (!messaging) return
 
     const unsubscribe = onMessage(messaging, (payload) => {
+      // 알림 목록 쿼리 무효화 → 헤더 뱃지 카운트 즉시 갱신
+      queryClient.invalidateQueries({ queryKey: notificationKeys.list() })
+
       const title = payload.notification?.title ?? '알림'
       const body = payload.notification?.body ?? ''
       if (Notification.permission === 'granted') {
@@ -63,5 +70,5 @@ export function useFcm() {
     })
 
     return unsubscribe
-  }, [])
+  }, [queryClient])
 }

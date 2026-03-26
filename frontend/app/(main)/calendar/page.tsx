@@ -32,22 +32,51 @@ export default async function CalendarPage() {
 
 function CalendarSkeleton() {
   return (
-    <div className="flex flex-col gap-4 px-4 py-3">
-      <div className="flex items-center gap-2">
-        <Skeleton className="size-7 rounded-full" />
-        <Skeleton className="h-5 w-24" />
-        <Skeleton className="size-7 rounded-full" />
+    <div className="flex flex-col pb-4">
+      {/* 달력 카드 */}
+      <div className="mx-4 mt-3 rounded-2xl bg-white shadow-md ring-1 ring-gray-100">
+        {/* 헤더: 이전/다음 + 월 타이틀 */}
+        <div className="flex items-center justify-between px-4 py-3">
+          <Skeleton className="size-7 rounded-full" />
+          <Skeleton className="h-5 w-20" />
+          <Skeleton className="size-7 rounded-full" />
+        </div>
+        {/* 범례 */}
+        <div className="flex items-center justify-end gap-3 px-4 pb-2">
+          <Skeleton className="h-3 w-10" />
+          <Skeleton className="h-3 w-10" />
+          <Skeleton className="h-3 w-10" />
+        </div>
+        {/* 요일 헤더 */}
+        <div className="grid grid-cols-7 px-2">
+          {Array.from({ length: 7 }).map((_, i) => (
+            <Skeleton key={i} className="mx-auto mb-1 h-3 w-4" />
+          ))}
+        </div>
+        {/* 날짜 그리드 (5주) */}
+        <div className="grid grid-cols-7 gap-y-1 px-2 pb-3">
+          {Array.from({ length: 35 }).map((_, i) => (
+            <Skeleton key={i} className="mx-auto h-7 w-7 rounded-full" />
+          ))}
+        </div>
       </div>
-      <div className="grid grid-cols-7 gap-1">
-        {Array.from({ length: 42 }).map((_, i) => (
-          <Skeleton key={i} className="h-14 rounded" />
-        ))}
-      </div>
-      <Skeleton className="h-5 w-20" />
-      <div className="flex flex-col gap-3">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-32 rounded-2xl" />
-        ))}
+
+      {/* 선택 날짜 섹션 */}
+      <div className="mt-5 px-4">
+        {/* 날짜 헤딩 */}
+        <Skeleton className="mb-3 h-5 w-20" />
+        {/* 필터 탭 */}
+        <div className="mb-3 flex gap-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-8 w-14 rounded-full" />
+          ))}
+        </div>
+        {/* 카드 목록 */}
+        <div className="flex flex-col gap-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-[148px] w-full rounded-2xl" />
+          ))}
+        </div>
       </div>
     </div>
   )
