@@ -141,8 +141,8 @@ export default async function PortfolioPage() {
 
   let isConnected = false
   try {
-    await queryClient.fetchQuery({ queryKey: portfolioKeys.report(), queryFn: getPortfolioReport })
-    isConnected = true
+    const report = await queryClient.fetchQuery({ queryKey: portfolioKeys.report(), queryFn: getPortfolioReport })
+    isConnected = report.totalParticipationCount > 0
   } catch {
     isConnected = false
   }
