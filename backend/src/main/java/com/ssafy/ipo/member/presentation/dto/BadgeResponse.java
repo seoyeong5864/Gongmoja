@@ -20,6 +20,9 @@ public record BadgeResponse(
         String iconUrl,
 
         @Schema(description = "획득 여부", example = "true")
-        boolean isEarned
+        boolean isEarned,
+
+        @Schema(description = "활성화 여부", example = "false")
+        boolean isActive
 ) {
 }

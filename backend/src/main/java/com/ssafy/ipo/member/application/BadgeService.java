@@ -31,22 +31,26 @@ public class BadgeService {
     public List<BadgeResponse> getMyBadges(Integer memberId) {
         List<Badge> allBadges = badgeRepository.findAll();
 
-        Map<Integer, Boolean> earnedMap = memberBadgeRepository.findByMemberMemberId(memberId)
+        Map<Integer, MemberBadge> memberBadgeMap = memberBadgeRepository.findByMemberMemberId(memberId)
                 .stream()
                 .collect(Collectors.toMap(
                         mb -> mb.getBadge().getBadgeId(),
-                        MemberBadge::getIsEarned
+                        mb -> mb
                 ));
 
         return allBadges.stream()
-                .map(badge -> new BadgeResponse(
-                        badge.getBadgeId(),
-                        badge.getCode(),
-                        badge.getName(),
-                        badge.getDescription(),
-                        badge.getIconUrl(),
-                        earnedMap.getOrDefault(badge.getBadgeId(), false)
-                ))
+                .map(badge -> {
+                    MemberBadge mb = memberBadgeMap.get(badge.getBadgeId());
+                    return new BadgeResponse(
+                            badge.getBadgeId(),
+                            badge.getCode(),
+                            badge.getName(),
+                            badge.getDescription(),
+                            badge.getIconUrl(),
+                            mb != null && mb.getIsEarned(),
+                            mb != null && mb.getIsActive()
+                    );
+                })
                 .toList();
     }
 
