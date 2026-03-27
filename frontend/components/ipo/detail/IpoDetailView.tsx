@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState } from 'react'
+import { Suspense, useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, Check, Pencil } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -75,6 +75,13 @@ export function IpoDetailView({ stockId, isLoggedIn, defaultTab }: IpoDetailView
     ? (defaultTab as TopTab)
     : '상세정보'
   const [activeTopTab, setActiveTopTab] = useState<TopTab>(initialTab)
+
+  useEffect(() => {
+    const tab = (TOP_TABS as readonly string[]).includes(defaultTab ?? '')
+      ? (defaultTab as TopTab)
+      : '상세정보'
+    setActiveTopTab(tab)
+  }, [defaultTab])
   const [activeDetailTab, setActiveDetailTab] = useState<DetailTab>('공모정보')
   const [showComposer, setShowComposer] = useState(false)
 
@@ -116,7 +123,10 @@ export function IpoDetailView({ stockId, isLoggedIn, defaultTab }: IpoDetailView
         {TOP_TABS.map((tab) => (
           <button
             key={tab}
-            onClick={() => setActiveTopTab(tab)}
+            onClick={() => {
+              setActiveTopTab(tab)
+              router.replace(`/ipo/${ipoId}?tab=${encodeURIComponent(tab)}`, { scroll: false })
+            }}
             className={cn(
               'flex-1 py-3 text-sm font-medium transition-colors',
               activeTopTab === tab

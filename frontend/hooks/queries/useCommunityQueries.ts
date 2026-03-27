@@ -132,9 +132,6 @@ export function useTogglePostLike(companyId: number) {
         queryClient.setQueryData(communityKeys.posts(companyId), context.previous)
       }
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: communityKeys.posts(companyId) })
-    },
   })
 }
 
