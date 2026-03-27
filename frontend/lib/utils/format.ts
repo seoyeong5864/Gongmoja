@@ -48,6 +48,15 @@ export function formatRelativeTime(createdAt: string): string {
   return `${Math.floor(diffHour / 24)}일 전`
 }
 
+// ISO 타임스탬프 → "MM.DD HH:mm" (이미 포맷된 문자열이면 그대로 반환)
+// new Date() 대신 문자열 직접 파싱 → 서버/클라이언트 타임존 불일치로 인한 hydration 오류 방지
+export function formatNewsDate(dateStr: string): string {
+  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
+  if (!match) return dateStr
+  const [, , month, day, hours, minutes] = match
+  return `${month}.${day} ${hours}:${minutes}`
+}
+
 // 기준일 대비 D-day 계산 (양수 = 미래, 0 = 오늘, 음수 = 과거)
 // refDateStr 미지정 시 클라이언트 로컬 날짜 사용 (fallback)
 export function calcDday(dateStr: string, refDateStr?: string): number {

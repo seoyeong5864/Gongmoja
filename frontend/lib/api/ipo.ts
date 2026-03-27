@@ -1,5 +1,6 @@
 import { apiClient } from '@/lib/api-client'
 import type { IpoItem, IpoScheduleResult, IpoDetailHeader, IpoOverview, IpoAnalysis } from '@/types/ipo'
+import type { NewsItem } from '@/types/news'
 import type { SpringApiResponse } from '@/types/api'
 
 export async function getWeeklyIpo(): Promise<{ items: IpoItem[]; today: string }> {
@@ -31,5 +32,10 @@ export async function getIpoOverview(ipoId: number): Promise<IpoOverview> {
 
 export async function getIpoAnalysis(ipoId: number): Promise<IpoAnalysis> {
   const res = await apiClient.get<SpringApiResponse<IpoAnalysis>>(`/ipo/${ipoId}/analysis`)
+  return res.result
+}
+
+export async function getIpoNews(ipoId: number): Promise<NewsItem[]> {
+  const res = await apiClient.get<SpringApiResponse<NewsItem[]>>(`/ipo/${ipoId}/news`)
   return res.result
 }

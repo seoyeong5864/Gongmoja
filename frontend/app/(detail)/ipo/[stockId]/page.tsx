@@ -2,7 +2,7 @@ import { cookies } from 'next/headers'
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
 import { getQueryClient } from '@/lib/get-query-client'
 import { ipoKeys } from '@/lib/query-keys'
-import { getIpoDetailHeader, getIpoOverview, getIpoAnalysis } from '@/lib/api/ipo'
+import { getIpoDetailHeader, getIpoOverview, getIpoAnalysis, getIpoNews } from '@/lib/api/ipo'
 import { IpoDetailView } from '@/components/ipo/detail/IpoDetailView'
 
 export default async function IpoDetailPage({
@@ -25,6 +25,7 @@ export default async function IpoDetailPage({
     queryClient.prefetchQuery({ queryKey: ipoKeys.header(ipoId), queryFn: () => getIpoDetailHeader(ipoId) }),
     queryClient.prefetchQuery({ queryKey: ipoKeys.overview(ipoId), queryFn: () => getIpoOverview(ipoId) }),
     queryClient.prefetchQuery({ queryKey: ipoKeys.analysis(ipoId), queryFn: () => getIpoAnalysis(ipoId) }),
+    queryClient.prefetchQuery({ queryKey: ipoKeys.news(ipoId), queryFn: () => getIpoNews(ipoId) }),
   ])
 
   return (

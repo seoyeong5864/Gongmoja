@@ -5,6 +5,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { Newspaper } from 'lucide-react'
 import { ipoKeys } from '@/lib/query-keys'
 import { getIpoNewsBrowser } from '@/lib/api/ipo.browser'
+import { formatNewsDate } from '@/lib/utils/format'
 import type { NewsItem } from '@/types/news'
 
 function NewsCard({ item }: { item: NewsItem }) {
@@ -15,19 +16,6 @@ function NewsCard({ item }: { item: NewsItem }) {
       rel="noopener noreferrer"
       className="flex gap-3 px-4 py-4 transition-colors active:bg-gray-50"
     >
-      <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 text-sm font-semibold leading-snug text-gray-900">
-          {item.title}
-        </p>
-        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-gray-500">
-          {item.summary}
-        </p>
-        <div className="mt-2 flex items-center gap-1.5">
-          <span className="text-xs font-medium text-gray-400">{item.publisher}</span>
-          <span className="text-xs text-gray-300">·</span>
-          <span className="text-xs text-gray-400">{item.publishedDate}</span>
-        </div>
-      </div>
       {item.thumbnailUrl && (
         <div className="relative size-20 shrink-0 overflow-hidden rounded-xl">
           <Image
@@ -39,6 +27,15 @@ function NewsCard({ item }: { item: NewsItem }) {
           />
         </div>
       )}
+      <div className="min-w-0 flex-1">
+        <p className="line-clamp-2 text-sm leading-snug font-semibold text-gray-900">
+          {item.title}
+        </p>
+        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-gray-500">{item.summary}</p>
+        <div className="mt-2 flex items-center gap-1.5">
+          <span className="text-xs text-gray-400">{formatNewsDate(item.publishedDate)}</span>
+        </div>
+      </div>
     </a>
   )
 }
