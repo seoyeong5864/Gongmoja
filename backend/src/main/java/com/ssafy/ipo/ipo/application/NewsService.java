@@ -1,9 +1,13 @@
 package com.ssafy.ipo.ipo.application;
 
 import com.ssafy.ipo.ipo.presentation.dto.response.NewsResponse;
+import java.time.LocalDateTime;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -59,13 +63,15 @@ public class NewsService {
                     // API 응답의 HTML 태그 제거 (<b>태그 등)
                     String title = item.get("title").replaceAll("<[^>]*>", "");
                     String summary = item.get("description").replaceAll("<[^>]*>", "");
-                    
+
+                    LocalDateTime publishedDateTime = parsePubDate(item.get("pubDate"));
+
                     newsList.add(NewsResponse.builder()
                             .title(title)
                             .link(item.get("link")) // originallink 대신 네이버 제공 link 사용 권장
                             .summary(summary)
                             .publisher("") // API는 신문사 정보를 별도 필드로 주지 않음 (필요 시 link 파싱)
-                            .publishedDate(item.get("pubDate"))
+                            .publishedDate(publishedDateTime) // LocalDateTime으로 변경
                             .thumbnailUrl("") // 네이버 뉴스 API는 썸네일을 제공하지 않음
                             .build());
                 }
@@ -76,5 +82,19 @@ public class NewsService {
         }
 
         return Collections.emptyList();
+    }
+
+    // 날짜 파싱 메서드
+    private LocalDateTime parsePubDate(String pubDate) {
+        try {
+            // RFC 1123 형식 파서: "Tue, 17 Mar 2026 17:31:00 +0900"
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("EEE, dd MMM yyyy HH:mm:ss Z",
+                    Locale.ENGLISH);
+            ZonedDateTime zonedDateTime = ZonedDateTime.parse(pubDate, formatter);
+            return zonedDateTime.toLocalDateTime();
+        } catch (Exception e) {
+            log.error("날짜 파싱 실패: {}", pubDate, e);
+            return LocalDateTime.now(); // 파싱 실패 시 현재 시간 반환
+        }
     }
 }

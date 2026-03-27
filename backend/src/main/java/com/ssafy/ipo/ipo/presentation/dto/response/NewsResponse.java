@@ -1,6 +1,7 @@
 package com.ssafy.ipo.ipo.presentation.dto.response;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalDateTime;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -15,7 +16,7 @@ public class NewsResponse {
     private String summary;
     
     @Schema(description = "뉴스 발행일", example = "2024-03-26")
-    private String publishedDate;
+    private LocalDateTime publishedDate;
     
     @Schema(description = "뉴스 링크", example = "https://news.naver.com/...")
     private String link;
