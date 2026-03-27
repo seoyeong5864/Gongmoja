@@ -76,7 +76,7 @@ export function InvestmentRiskTab({ isLoggedIn, analysis }: InvestmentRiskTabPro
 
   return (
     <div className="flex flex-col gap-3">
-      {/* AI 위험도 등급 */}
+      {/* AI 위험도 등급 + 종합 의견 */}
       <div className="rounded-2xl bg-white p-4 shadow-sm">
         <div className="mb-3 flex items-center gap-2">
           <div className="h-5 w-1 rounded-full bg-blue-500" />
@@ -88,42 +88,19 @@ export function InvestmentRiskTab({ isLoggedIn, analysis }: InvestmentRiskTabPro
             <GradeIcon className={`size-28 ${grade.watermarkColor}`} strokeWidth={1.5} />
           </div>
 
-          <div className="relative flex items-center gap-3">
-            <div className={`flex size-8 shrink-0 items-center justify-center rounded-full ${grade.iconBg}`}>
+          <div className="relative flex gap-3">
+            <div className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full ${grade.iconBg}`}>
               <GradeIcon className={`size-4 ${grade.iconColor}`} />
             </div>
             <div>
               <p className={`text-xl font-bold ${grade.textColor}`}>{aiRating ?? '보통'}</p>
+              {overallOpinion && (
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-700">{overallOpinion}</p>
+              )}
             </div>
           </div>
         </div>
       </div>
-
-      {/* 종합 의견 */}
-      {overallOpinion && (
-        <div className="rounded-2xl bg-white p-4 shadow-sm">
-          <div className="mb-3 flex items-center gap-2">
-            <div className="h-5 w-1 rounded-full bg-blue-500" />
-            <h3 className="text-sm font-semibold text-slate-800">종합 의견</h3>
-          </div>
-
-          <div className={`relative overflow-hidden rounded-xl p-4 ${grade.bgClass}`}>
-            <div className="absolute -bottom-4 -right-4 opacity-[0.12]">
-              <GradeIcon className={`size-32 ${grade.watermarkColor}`} strokeWidth={1} />
-            </div>
-
-            <div className="relative flex gap-3">
-              <div className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-white shadow-sm`}>
-                <GradeIcon className={`size-4 ${grade.iconColor}`} />
-              </div>
-              <div>
-                <p className={`mb-1 text-sm font-bold ${grade.textColor}`}>{aiRating ?? '보통'}</p>
-                <p className="text-sm leading-relaxed text-slate-700">{overallOpinion}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* 상세 위험 요인 */}
       {risks.length > 0 && (
