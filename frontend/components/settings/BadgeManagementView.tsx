@@ -19,7 +19,7 @@ function Toggle({ checked, disabled = false, onChange }: ToggleProps) {
       className={cn(
         'relative flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-200',
         checked ? 'bg-blue-500' : 'bg-gray-300',
-        disabled && 'cursor-not-allowed opacity-50',
+        disabled && 'cursor-not-allowed opacity-40',
       )}
     >
       <span
@@ -39,7 +39,6 @@ export function BadgeManagementView() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      {/* 헤더 */}
       <header className="flex shrink-0 items-center bg-white px-4 py-3">
         <button
           onClick={() => router.back()}
@@ -51,11 +50,9 @@ export function BadgeManagementView() {
         <div className="size-8" />
       </header>
 
-      {/* 스크롤 콘텐츠 */}
       <main className="scrollbar-hide flex-1 overflow-y-auto bg-gray-50">
         <div className="flex flex-col gap-3 p-4">
 
-          {/* 안내 배너 */}
           <div className="flex gap-3 rounded-2xl bg-blue-50 px-4 py-3.5">
             <Info className="mt-0.5 size-4 shrink-0 text-blue-500" />
             <div>
@@ -66,15 +63,13 @@ export function BadgeManagementView() {
             </div>
           </div>
 
-          {/* 뱃지 카드 목록 */}
           {badges.map((badge) => (
             <div key={badge.badgeId} className="rounded-2xl bg-white p-4 shadow-sm">
-              <div className="flex items-start justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  {/* 아이콘 */}
                   <div
                     className={cn(
-                      'flex size-12 items-center justify-center rounded-full',
+                      'flex size-12 shrink-0 items-center justify-center rounded-full',
                       badge.isEarned ? 'bg-blue-100' : 'bg-gray-100',
                     )}
                   >
@@ -86,13 +81,10 @@ export function BadgeManagementView() {
                         className={cn('size-7 object-contain', !badge.isEarned && 'opacity-40 grayscale')}
                       />
                     ) : (
-                      <Award
-                        className={cn('size-6', badge.isEarned ? 'text-blue-500' : 'text-gray-400')}
-                      />
+                      <Award className={cn('size-6', badge.isEarned ? 'text-blue-500' : 'text-gray-400')} />
                     )}
                   </div>
 
-                  {/* 이름 + 획득 상태 */}
                   <div>
                     <div className="flex items-center gap-1.5">
                       <span className="text-sm font-bold text-gray-900">{badge.name}</span>
@@ -110,7 +102,6 @@ export function BadgeManagementView() {
                   </div>
                 </div>
 
-                {/* 토글 */}
                 <Toggle
                   checked={false}
                   disabled={!badge.isEarned || (isPending && pendingBadgeId === badge.badgeId)}
