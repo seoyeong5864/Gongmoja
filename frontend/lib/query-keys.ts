@@ -31,3 +31,8 @@ export const memberKeys = {
   all: ['member'] as const,
   name: () => [...memberKeys.all, 'name'] as const,
 }
+
+export const bookmarkKeys = {
+  all: ['bookmark'] as const,
+  list: () => [...bookmarkKeys.all, 'list'] as const,
+}
