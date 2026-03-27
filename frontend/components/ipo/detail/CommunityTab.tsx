@@ -1,7 +1,7 @@
 'use client'
 
 import { Suspense, useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { User, Heart, MessageCircle, MoreHorizontal, CornerDownRight, Pencil, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatRelativeTime } from '@/lib/utils/format'
@@ -289,6 +289,8 @@ export function CommunityTab({
   const [deletingPostId, setDeletingPostId] = useState<number | null>(null)
   const [editingPost, setEditingPost] = useState<{ postId: number; title: string; content: string } | null>(null)
 
+  const router = useRouter()
+
   const { data: posts } = usePosts(companyId)
   const { data: memberName } = useMemberName(isLoggedIn)
   const createPost = useCreatePost(companyId)
@@ -307,6 +309,14 @@ export function CommunityTab({
   const showLoginToast = () => {
     setLoginToastVisible(true)
     setTimeout(() => setLoginToastVisible(false), 2000)
+  }
+
+  const handlePostClick = (postId: number) => {
+    if (!isLoggedIn) {
+      showLoginToast()
+      return
+    }
+    router.push(`/community/posts/${postId}`)
   }
 
   const toggleComment = (postId: number) => {
@@ -375,7 +385,7 @@ export function CommunityTab({
               {i > 0 && <div className="mx-4 h-px bg-gray-100" />}
               <div className="px-4 py-4">
                 <div className="flex items-start justify-between">
-                  <Link href={`/community/posts/${post.postId}`} className="flex flex-1 items-center gap-2.5">
+                  <div onClick={() => handlePostClick(post.postId)} className="flex flex-1 cursor-pointer items-center gap-2.5">
                     <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gray-200">
                       <User className="size-4 text-gray-500" />
                     </div>
@@ -383,7 +393,7 @@ export function CommunityTab({
                       <span className="text-sm font-semibold text-slate-800">{post.authorNickname}</span>
                       <span className="text-xs text-gray-400">{formatRelativeTime(post.createdAt)}</span>
                     </div>
-                  </Link>
+                  </div>
 
                   {isPostAuthor && (
                     <div className="relative">
@@ -428,12 +438,12 @@ export function CommunityTab({
                   )}
                 </div>
 
-                <Link href={`/community/posts/${post.postId}`} className="block">
+                <div onClick={() => handlePostClick(post.postId)} className="block cursor-pointer">
                   <div className="mt-2.5 pl-11.5">
                     {post.title && <p className="text-sm font-bold text-slate-900">{post.title}</p>}
                     {post.content && <p className="mt-0.5 line-clamp-1 text-sm text-slate-600">{post.content}</p>}
                   </div>
-                </Link>
+                </div>
 
                 <div className="mt-2.5 flex items-center gap-4 pl-11.5">
                   <button
