@@ -1,9 +1,28 @@
 'use client'
 
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, Info, Award } from 'lucide-react'
+import {
+  ChevronLeft, Info, Award, Zap, Star, ShieldCheck, Database,
+  TrendingUp, Trophy, Flame, Target, type LucideIcon,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useBadges, useToggleBadge } from '@/hooks/queries/useBadgeQueries'
+
+const BADGE_ICON_MAP: Record<string, LucideIcon> = {
+  LIGHT_SELLER: Zap,
+  PRO_SUBSCRIBER: Star,
+  SUBSCRIPTION_COMPLETE: ShieldCheck,
+  MYDATA_CONNECTED: Database,
+  HIGH_PROFIT: TrendingUp,
+  TROPHY: Trophy,
+  FLAME: Flame,
+  TARGET: Target,
+}
+
+function getBadgeIcon(code: string): LucideIcon {
+  return BADGE_ICON_MAP[code] ?? Award
+}
 
 interface ToggleProps {
   checked: boolean
@@ -36,6 +55,20 @@ export function BadgeManagementView() {
   const router = useRouter()
   const { data: badges } = useBadges()
   const { mutate: toggleBadge, variables: pendingBadgeId, isPending } = useToggleBadge()
+  const [activeIds, setActiveIds] = useState<Set<number>>(new Set())
+
+  const handleToggle = (badgeId: number) => {
+    setActiveIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(badgeId)) {
+        next.delete(badgeId)
+      } else {
+        next.add(badgeId)
+      }
+      return next
+    })
+    toggleBadge(badgeId)
+  }
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -63,53 +96,55 @@ export function BadgeManagementView() {
             </div>
           </div>
 
-          {badges.map((badge) => (
-            <div key={badge.badgeId} className="rounded-2xl bg-white p-4 shadow-sm">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div
-                    className={cn(
-                      'flex size-12 shrink-0 items-center justify-center rounded-full',
-                      badge.isEarned ? 'bg-blue-100' : 'bg-gray-100',
-                    )}
-                  >
-                    {badge.iconUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={badge.iconUrl}
-                        alt={badge.name}
-                        className={cn('size-7 object-contain', !badge.isEarned && 'opacity-40 grayscale')}
-                      />
-                    ) : (
-                      <Award className={cn('size-6', badge.isEarned ? 'text-blue-500' : 'text-gray-400')} />
-                    )}
-                  </div>
+          {badges.map((badge) => {
+            const Icon = getBadgeIcon(badge.code)
+            const isActive = activeIds.has(badge.badgeId)
 
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-bold text-gray-900">{badge.name}</span>
-                      {badge.isEarned ? (
-                        <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700">
-                          획득 완료
-                        </span>
-                      ) : (
-                        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500">
-                          미획득
-                        </span>
+            return (
+              <div key={badge.badgeId} className="rounded-2xl bg-white p-4 shadow-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={cn(
+                        'flex size-12 shrink-0 items-center justify-center rounded-full',
+                        badge.isEarned ? 'bg-blue-100' : 'bg-gray-100',
                       )}
+                    >
+                      <Icon
+                        className={cn(
+                          'size-6',
+                          badge.isEarned ? 'text-blue-500' : 'text-gray-400',
+                          !badge.isEarned && 'opacity-40',
+                        )}
+                      />
                     </div>
-                    <p className="mt-0.5 text-xs text-gray-500">{badge.description}</p>
-                  </div>
-                </div>
 
-                <Toggle
-                  checked={false}
-                  disabled={!badge.isEarned || (isPending && pendingBadgeId === badge.badgeId)}
-                  onChange={() => toggleBadge(badge.badgeId)}
-                />
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm font-bold text-gray-900">{badge.name}</span>
+                        {badge.isEarned ? (
+                          <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700">
+                            획득 완료
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500">
+                            미획득
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 text-xs text-gray-500">{badge.description}</p>
+                    </div>
+                  </div>
+
+                  <Toggle
+                    checked={isActive}
+                    disabled={!badge.isEarned || (isPending && pendingBadgeId === badge.badgeId)}
+                    onChange={() => handleToggle(badge.badgeId)}
+                  />
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
 
           {badges.length === 0 && (
             <div className="rounded-2xl bg-white p-8 text-center text-sm text-gray-400">
