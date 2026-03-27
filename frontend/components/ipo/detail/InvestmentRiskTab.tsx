@@ -92,8 +92,7 @@ export function InvestmentRiskTab({ isLoggedIn, analysis }: InvestmentRiskTabPro
               <GradeIcon className={`size-4 ${grade.iconColor}`} />
             </div>
             <div>
-              <p className="mb-0.5 text-xs text-slate-400">AI 분석 기준 위험도</p>
-              <p className={`text-xl font-bold ${grade.textColor}`}>{currentGrade}</p>
+<p className={`text-xl font-bold ${grade.textColor}`}>{currentGrade}</p>
             </div>
           </div>
         </div>
