@@ -10,7 +10,7 @@ export function LoginForm() {
   const router = useRouter()
 
   function handleKakaoLogin() {
-    window.location.href = `${BASE_URL}/oauth2/authorization/kakao`
+    window.location.href = `${BASE_URL}/oauth2/authorization/kakao?prompt=login`
   }
 
   return (
