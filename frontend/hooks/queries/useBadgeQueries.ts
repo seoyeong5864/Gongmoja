@@ -22,7 +22,22 @@ export function useToggleBadge() {
   return useMutation({
     mutationFn: (badgeId: number) =>
       apiBrowser.patch<SpringApiResponse<null>>(`/users/badges/${badgeId}/active`, {}),
-    onSuccess: () => {
+    onMutate: async (badgeId) => {
+      await queryClient.cancelQueries({ queryKey: badgeKeys.list() })
+      const previous = queryClient.getQueryData<BadgeItem[]>(badgeKeys.list())
+      queryClient.setQueryData<BadgeItem[]>(badgeKeys.list(), (old) =>
+        old?.map((b) =>
+          b.badgeId === badgeId
+            ? { ...b, isActive: !b.isActive }
+            : { ...b, isActive: false },
+        ),
+      )
+      return { previous }
+    },
+    onError: (_err, _badgeId, ctx) => {
+      if (ctx?.previous) queryClient.setQueryData(badgeKeys.list(), ctx.previous)
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: badgeKeys.list() })
     },
   })
