@@ -10,6 +10,7 @@ import { getIpoDetailHeaderBrowser, getIpoOverviewBrowser, getIpoAnalysisBrowser
 import { CompanyAnalysisTab } from '@/components/ipo/detail/CompanyAnalysisTab'
 import { InvestmentRiskTab } from '@/components/ipo/detail/InvestmentRiskTab'
 import { CommunityTab } from '@/components/ipo/detail/CommunityTab'
+import { IpoNewsTab } from '@/components/ipo/detail/IpoNewsTab'
 
 const TOP_TABS = ['상세정보', '뉴스', '커뮤니티'] as const
 const DETAIL_TABS = ['공모정보', '기업분석', '투자위험'] as const
@@ -408,9 +409,9 @@ export function IpoDetailView({ stockId, isLoggedIn, defaultTab }: IpoDetailView
 
         {/* 뉴스 탭 */}
         {activeTopTab === '뉴스' && (
-          <div className="flex items-center justify-center py-16 text-sm text-gray-400">
-            준비 중입니다.
-          </div>
+          <Suspense fallback={<div className="py-8 text-center text-sm text-gray-400">불러오는 중...</div>}>
+            <IpoNewsTab ipoId={ipoId} />
+          </Suspense>
         )}
 
         {/* 커뮤니티 탭 */}
