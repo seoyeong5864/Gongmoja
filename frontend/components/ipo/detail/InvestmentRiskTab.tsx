@@ -1,10 +1,10 @@
 'use client'
 
-import { AlertCircle, TrendingDown, Info, CircleCheck, CircleMinus, AlertTriangle } from 'lucide-react'
+import { AlertCircle, TrendingDown, Info, CircleCheck, AlertTriangle } from 'lucide-react'
 import { IpoLoginPromptCard } from '@/components/ipo/detail/IpoLoginPromptCard'
 import type { IpoAnalysis } from '@/types/ipo'
 
-type RiskGrade = '낮음' | '보통' | '높음'
+type RiskGrade = '안전' | '보통' | '위험'
 
 const GRADE_CONFIG: Record<
   RiskGrade,
@@ -17,7 +17,7 @@ const GRADE_CONFIG: Record<
     Icon: typeof CircleCheck
   }
 > = {
-  낮음: {
+  안전: {
     bgClass: 'bg-green-50',
     iconBg: 'bg-emerald-100',
     iconColor: 'text-emerald-500',
@@ -31,9 +31,9 @@ const GRADE_CONFIG: Record<
     iconColor: 'text-amber-500',
     textColor: 'text-amber-500',
     watermarkColor: 'text-amber-400',
-    Icon: CircleMinus,
+    Icon: AlertTriangle,
   },
-  높음: {
+  위험: {
     bgClass: 'bg-rose-50',
     iconBg: 'bg-rose-100',
     iconColor: 'text-rose-500',
@@ -42,6 +42,8 @@ const GRADE_CONFIG: Record<
     Icon: AlertTriangle,
   },
 }
+
+const DEFAULT_GRADE = GRADE_CONFIG['보통']
 
 const RISK_ICONS = [
   <AlertCircle key="alert" className="size-5 text-rose-500" />,
@@ -56,11 +58,9 @@ interface InvestmentRiskTabProps {
   analysis?: IpoAnalysis
 }
 
-function toRiskGrade(rating: string | null | undefined): RiskGrade {
-  const value = rating?.trim().toLowerCase() ?? ''
-  if (value.includes('높') || value.includes('위험') || value.includes('high')) return '높음'
-  if (value.includes('낮') || value.includes('안전') || value.includes('low')) return '낮음'
-  return '보통'
+function toGradeConfig(rating: string | null | undefined) {
+  const value = (rating ?? '').trim() as RiskGrade
+  return GRADE_CONFIG[value] ?? DEFAULT_GRADE
 }
 
 export function InvestmentRiskTab({ isLoggedIn, analysis }: InvestmentRiskTabProps) {
@@ -68,9 +68,10 @@ export function InvestmentRiskTab({ isLoggedIn, analysis }: InvestmentRiskTabPro
     return <IpoLoginPromptCard />
   }
 
-  const currentGrade = toRiskGrade(analysis?.aiRating)
-  const grade = GRADE_CONFIG[currentGrade]
+  const aiRating = analysis?.aiRating ?? null
+  const grade = toGradeConfig(aiRating)
   const GradeIcon = grade.Icon
+  const overallOpinion = analysis?.riskFactors?.overallOpinion ?? null
   const risks = analysis?.riskFactors?.risks ?? []
 
   return (
@@ -92,11 +93,37 @@ export function InvestmentRiskTab({ isLoggedIn, analysis }: InvestmentRiskTabPro
               <GradeIcon className={`size-4 ${grade.iconColor}`} />
             </div>
             <div>
-<p className={`text-xl font-bold ${grade.textColor}`}>{currentGrade}</p>
+              <p className={`text-xl font-bold ${grade.textColor}`}>{aiRating ?? '보통'}</p>
             </div>
           </div>
         </div>
       </div>
+
+      {/* 종합 의견 */}
+      {overallOpinion && (
+        <div className="rounded-2xl bg-white p-4 shadow-sm">
+          <div className="mb-3 flex items-center gap-2">
+            <div className="h-5 w-1 rounded-full bg-blue-500" />
+            <h3 className="text-sm font-semibold text-slate-800">종합 의견</h3>
+          </div>
+
+          <div className={`relative overflow-hidden rounded-xl p-4 ${grade.bgClass}`}>
+            <div className="absolute -bottom-4 -right-4 opacity-[0.12]">
+              <GradeIcon className={`size-32 ${grade.watermarkColor}`} strokeWidth={1} />
+            </div>
+
+            <div className="relative flex gap-3">
+              <div className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-white shadow-sm`}>
+                <GradeIcon className={`size-4 ${grade.iconColor}`} />
+              </div>
+              <div>
+                <p className={`mb-1 text-sm font-bold ${grade.textColor}`}>{aiRating ?? '보통'}</p>
+                <p className="text-sm leading-relaxed text-slate-700">{overallOpinion}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 상세 위험 요인 */}
       {risks.length > 0 && (
