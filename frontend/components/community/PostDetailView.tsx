@@ -18,6 +18,7 @@ import {
 import { useMemberName } from '@/hooks/queries/useMemberQueries'
 import { apiBrowser } from '@/lib/api-client-browser'
 import type { SpringApiResponse } from '@/types/api'
+import type { PostDetail } from '@/types/community'
 
 function renderContent(content: string) {
   const parts = content.split(/(@\S+)/g)
@@ -304,7 +305,22 @@ export function PostDetailView({ postId, isLoggedIn }: PostDetailViewProps) {
 
   const toggleLike = useMutation({
     mutationFn: () => apiBrowser.post<SpringApiResponse<string>>(`/community/posts/${postId}/like`, {}),
-    onSuccess: () => {
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: communityKeys.post(postId) })
+      const previous = queryClient.getQueryData<PostDetail>(communityKeys.post(postId))
+      queryClient.setQueryData<PostDetail>(communityKeys.post(postId), (old) =>
+        old
+          ? { ...old, isLiked: !old.isLiked, likeCount: old.isLiked ? old.likeCount - 1 : old.likeCount + 1 }
+          : old,
+      )
+      return { previous }
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(communityKeys.post(postId), context.previous)
+      }
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: communityKeys.post(postId) })
     },
   })
