@@ -89,7 +89,7 @@ public class NewsService {
         try {
             // RFC 1123 형식 파서: "Tue, 17 Mar 2026 17:31:00 +0900"
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("EEE, dd MMM yyyy HH:mm:ss Z",
-                    Locale.KOREA);
+                    Locale.ENGLISH);
             ZonedDateTime zonedDateTime = ZonedDateTime.parse(pubDate, formatter);
             return zonedDateTime.toLocalDateTime();
         } catch (Exception e) {
