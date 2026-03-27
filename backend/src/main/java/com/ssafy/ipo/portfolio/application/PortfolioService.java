@@ -105,8 +105,9 @@ public class PortfolioService {
         int currentYear = LocalDate.now(ZoneId.of("Asia/Seoul")).getYear();
 
         Map<Integer, List<SubscriptionLedger>> byMonth = all.stream()
-                .filter(l -> l.getCreatedAt() != null && l.getCreatedAt().getYear() == currentYear)
-                .collect(Collectors.groupingBy(l -> l.getCreatedAt().getMonthValue()));
+                .filter(l -> l.getIpo() != null && l.getIpo().getListingDt() != null
+                        && l.getIpo().getListingDt().getYear() == currentYear)
+                .collect(Collectors.groupingBy(l -> l.getIpo().getListingDt().getMonthValue()));
 
         List<MonthlyHistory> monthlyHistory = new ArrayList<>();
         for (int month = 1; month <= 12; month++) {
