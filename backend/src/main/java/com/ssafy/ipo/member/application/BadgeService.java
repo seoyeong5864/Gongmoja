@@ -61,12 +61,14 @@ public class BadgeService {
                 .filter(MemberBadge::getIsEarned)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.BADGE_NOT_EARNED));
 
+        // 같은 뱃지를 다시 누른 경우 → 해제만 (토글) — deactivate 이전에 체크해야 함
+        boolean wasActive = target.getIsActive();
+
         // 기존 active 뱃지 해제
         memberBadgeRepository.findByMemberMemberIdAndIsActiveTrue(memberId)
                 .ifPresent(MemberBadge::deactivate);
 
-        // 같은 뱃지를 다시 누른 경우 → 해제만 (토글)
-        if (target.getIsActive()) {
+        if (wasActive) {
             return;
         }
 

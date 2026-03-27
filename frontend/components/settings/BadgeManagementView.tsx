@@ -6,7 +6,7 @@ import {
   TrendingUp, Trophy, Flame, Target, type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useBadges, useToggleBadge } from '@/hooks/queries/useBadgeQueries'
+import { useBadges, useBadgeIsFetching, useToggleBadge } from '@/hooks/queries/useBadgeQueries'
 
 const BADGE_ICON_MAP: Record<string, LucideIcon> = {
   LIGHT_SELLER: Zap,
@@ -53,7 +53,8 @@ function Toggle({ checked, disabled = false, onChange }: ToggleProps) {
 export function BadgeManagementView() {
   const router = useRouter()
   const { data: badges } = useBadges()
-  const { mutate: toggleBadge, variables: pendingBadgeId, isPending } = useToggleBadge()
+  const { mutate: toggleBadge, isPending } = useToggleBadge()
+  const isFetching = useBadgeIsFetching()
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -122,7 +123,7 @@ export function BadgeManagementView() {
 
                   <Toggle
                     checked={badge.isActive}
-                    disabled={!badge.isEarned || (isPending && pendingBadgeId === badge.badgeId)}
+                    disabled={!badge.isEarned || isPending || isFetching}
                     onChange={() => toggleBadge(badge.badgeId)}
                   />
                 </div>

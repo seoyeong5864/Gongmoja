@@ -1,6 +1,6 @@
 'use client'
 
-import { useSuspenseQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useSuspenseQuery, useMutation, useQueryClient, useIsFetching } from '@tanstack/react-query'
 import { apiBrowser } from '@/lib/api-client-browser'
 import { badgeKeys } from '@/lib/query-keys'
 import type { BadgeItem } from '@/types/badge'
@@ -17,27 +17,16 @@ export function useBadges() {
   })
 }
 
+export function useBadgeIsFetching() {
+  return useIsFetching({ queryKey: badgeKeys.list() }) > 0
+}
+
 export function useToggleBadge() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (badgeId: number) =>
       apiBrowser.patch<SpringApiResponse<null>>(`/users/badges/${badgeId}/active`, {}),
-    onMutate: async (badgeId) => {
-      await queryClient.cancelQueries({ queryKey: badgeKeys.list() })
-      const previous = queryClient.getQueryData<BadgeItem[]>(badgeKeys.list())
-      queryClient.setQueryData<BadgeItem[]>(badgeKeys.list(), (old) =>
-        old?.map((b) =>
-          b.badgeId === badgeId
-            ? { ...b, isActive: !b.isActive }
-            : { ...b, isActive: false },
-        ),
-      )
-      return { previous }
-    },
-    onError: (_err, _badgeId, ctx) => {
-      if (ctx?.previous) queryClient.setQueryData(badgeKeys.list(), ctx.previous)
-    },
-    onSettled: () => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: badgeKeys.list() })
     },
   })
