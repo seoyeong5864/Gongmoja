@@ -1,114 +1,80 @@
 package com.ssafy.ipo.ipo.application;
 
 import com.ssafy.ipo.ipo.presentation.dto.response.NewsResponse;
-import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
-import org.jsoup.nodes.Element;
-import org.jsoup.select.Elements;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class NewsService {
 
+    @Value("${naver.client-id}")
+    private String clientId;
+
+    @Value("${naver.client-secret}")
+    private String clientSecret;
+
+    private final RestTemplate restTemplate = new RestTemplate();
+
     /**
-     * 기업명으로 네이버 뉴스 검색 결과를 크롤링합니다.
+     * 네이버 뉴스 검색 API를 사용하여 기업 공모주 뉴스를 조회합니다.
      */
     public List<NewsResponse> getIpoNews(String companyName) {
-        List<NewsResponse> newsList = new ArrayList<>();
-        String url = String.format("https://search.naver.com/search.naver?where=news&query=%s+공모주&sm=tab_opt&sort=1", companyName);
+        String query = companyName + " 공모주";
+        
+        String url = UriComponentsBuilder.fromHttpUrl("https://openapi.naver.com/v1/search/news.json")
+                .queryParam("query", query)
+                .queryParam("display", 10)
+                .queryParam("start", 1)
+                .queryParam("sort", "sim") // sim: 유사도순, date: 날짜순
+                .build()
+                .toUriString();
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("X-Naver-Client-Id", clientId);
+        headers.set("X-Naver-Client-Secret", clientSecret);
 
         try {
-            Document doc = Jsoup.connect(url)
-                    .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36")
-                    .timeout(10000)
-                    .get();
+            HttpEntity<String> entity = new HttpEntity<>(headers);
+            ResponseEntity<Map> response = restTemplate.exchange(url, HttpMethod.GET, entity, Map.class);
 
-            // 네이버 최신 뉴스 검색 결과 구조 (Fender Renderer 대응)
-            // 1. 구형 구조 (news_area)
-            Elements items = doc.select(".news_area");
-            
-            // 2. 신형 구조 (sds-comps 또는 특정 data 속성 기반)
-            if (items.isEmpty()) {
-                items = doc.select("div[data-template-id='layout']");
-            }
+            if (response.getBody() != null && response.getBody().containsKey("items")) {
+                List<Map<String, String>> items = (List<Map<String, String>>) response.getBody().get("items");
+                List<NewsResponse> newsList = new ArrayList<>();
 
-            for (Element item : items) {
-                try {
-                    // 제목 및 링크 추출
-                    Element titleLink = item.selectFirst("a.news_tit, a[target='_blank'][data-heatmap-target*='tit']");
-                    // 만약 여전히 안 잡히면 텍스트가 있는 가장 긴 링크 시도
-                    if (titleLink == null) {
-                        titleLink = item.select("a[href^='http']").stream()
-                                .filter(a -> a.text().length() > 10)
-                                .findFirst().orElse(null);
-                    }
+                for (Map<String, String> item : items) {
+                    // API 응답의 HTML 태그 제거 (<b>태그 등)
+                    String title = item.get("title").replaceAll("<[^>]*>", "");
+                    String summary = item.get("description").replaceAll("<[^>]*>", "");
                     
-                    if (titleLink == null) continue;
-
-                    String title = titleLink.text();
-                    String link = titleLink.attr("href");
-                    if (link.startsWith("#")) continue;
-
-                    // 요약 (Summary)
-                    String summary = "";
-                    Element desc = item.selectFirst(".news_dsc, .dsc_txt_wrap, div[data-sds-comp='EllipsisText']");
-                    if (desc != null) {
-                        summary = desc.text();
-                    }
-
-                    // 언론사 (Publisher)
-                    String publisher = "";
-                    Element press = item.selectFirst(".info_group a.press, .info_group .info, .sds-comps-profile-source-name");
-                    if (press != null) {
-                        publisher = press.text().trim();
-                    }
-
-                    // 날짜 (Date)
-                    String date = "";
-                    Elements infos = item.select(".info_group .info, .sds-comps-profile-source-date");
-                    if (!infos.isEmpty()) {
-                        date = infos.last().text();
-                    }
-
-                    // 썸ney일 (Thumbnail)
-                    String thumbnailUrl = "";
-                    Element img = item.selectFirst("img.thumb, img.api_get, img[data-sds-comp='RectangleImage']");
-                    if (img == null) {
-                        // 부모나 형제 요소에서 찾기 (가끔 구조가 분리됨)
-                        Element parent = item.parent();
-                        if (parent != null) {
-                            img = parent.selectFirst("img");
-                        }
-                    }
-                    
-                    if (img != null) {
-                        thumbnailUrl = img.attr("src");
-                        if (thumbnailUrl.isEmpty()) thumbnailUrl = img.attr("data-src");
-                    }
-
                     newsList.add(NewsResponse.builder()
                             .title(title)
-                            .link(link)
+                            .link(item.get("link")) // originallink 대신 네이버 제공 link 사용 권장
                             .summary(summary)
-                            .publisher(publisher)
-                            .publishedDate(date)
-                            .thumbnailUrl(thumbnailUrl)
+                            .publisher("") // API는 신문사 정보를 별도 필드로 주지 않음 (필요 시 link 파싱)
+                            .publishedDate(item.get("pubDate"))
+                            .thumbnailUrl("") // 네이버 뉴스 API는 썸네일을 제공하지 않음
                             .build());
-
-                    if (newsList.size() >= 10) break;
-                } catch (Exception e) {
-                    log.warn("기사 파싱 실패 (건너뜀): {}", e.getMessage());
                 }
+                return newsList;
             }
-        } catch (IOException e) {
-            log.error("뉴스 크롤링 오류: {}", e.getMessage());
+        } catch (Exception e) {
+            log.error("네이버 뉴스 API 호출 실패: {}", e.getMessage());
         }
 
-        return newsList;
+        return Collections.emptyList();
     }
 }

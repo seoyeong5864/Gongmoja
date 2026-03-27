@@ -34,6 +34,10 @@ spring:
             user-info-uri: https://kapi.kakao.com/v2/user/me
             user-name-attribute: id
 
+naver:
+  client-id: ${NAVER_CLIENT_ID:your_client_id}
+  client-secret: ${NAVER_CLIENT_SECRET:your_client_secret}
+
 app:
   frontend-url: https://local.redblackblossom.site:3000/home
   cookie-domain: .redblackblossom.site
