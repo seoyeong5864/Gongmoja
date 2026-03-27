@@ -7,14 +7,20 @@ services:
       - .env
     environment:
       - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
       - REDIS_HOST=redis
+      - CHROMA_HOST=chroma
+      - CHROMA_PORT=8000
+      - CHROMA_PERSIST_DIR=/data
     depends_on:
       mysql:
         condition: service_healthy
       redis:
         condition: service_started
     volumes:
+      - ./:/app
       - ./data:/app/data
+      - ./data/chroma_persist:/data
 
   celery_worker:
     build: .
@@ -23,12 +29,20 @@ services:
       - .env
     environment:
       - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
       - REDIS_HOST=redis
+      - CHROMA_HOST=chroma
+      - CHROMA_PORT=8000
+      - CHROMA_PERSIST_DIR=/data
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/1
     depends_on:
       - redis
       - api
+    volumes:
+      - ./:/app
+      - ./data:/app/data
+      - ./data/chroma_persist:/data
 
   celery_beat:
     build: .
@@ -36,12 +50,17 @@ services:
     env_file:
       - .env
     environment:
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
       - REDIS_HOST=redis
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/1
     depends_on:
       - redis
       - celery_worker
+    volumes:
+      - ./:/app
+      - ./data:/app/data
 
   mysql:
     image: mysql:8.0
@@ -57,6 +76,7 @@ services:
       - ../backend/src/main/resources/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
       - ../backend/src/main/resources/sql/seed_broker.sql:/docker-entrypoint-initdb.d/02-seed_broker.sql
       - ../backend/src/main/resources/sql/seed_ipo_history.sql:/docker-entrypoint-initdb.d/03-seed_ipo.sql:ro
+      - ../backend/src/main/resources/sql/seed_ipo_analysis.sql:/docker-entrypoint-initdb.d/04-seed_ipo_analysis.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 5s
@@ -69,6 +89,35 @@ services:
       - "6379:6379"
     volumes:
       - redis_data:/data
+
+  chroma:
+    image: chromadb/chroma:0.5.23
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./data/chroma_persist:/data
+    environment:
+      - ANONYMIZED_TELEMETRY=False
+
+  # MySQL seed와 달리 Chroma는 SQL로 일괄 삽입 불가. scripts/run_chroma_full_seed.* 참고.
+  # 컨테이너 안에서는 127.0.0.1이 컨테이너 자신이므로 MYSQL_HOST=mysql 고정(.env의 호스트용 설정 덮어씀).
+  # RDS만 쓸 때: docker compose run --rm --no-deps -e MYSQL_HOST=... -e MYSQL_PORT=3306 chroma_seed
+  chroma_seed:
+    build: .
+    profiles:
+      - seed
+    env_file:
+      - .env
+    environment:
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      # 시드 적재는 HTTP 서버 호출(get_or_create_collection 등)에서 Chroma 버전 호환 이슈가 발생할 수 있어
+      # persistent client로 chroma_data 볼륨에 직접 적재한다.
+      - CHROMA_PERSIST_DIR=/data
+    command: python scripts/seed_chroma_from_mysql.py
+    volumes:
+      - ./data/chroma_persist:/data
+      - ./:/app
 
 volumes:
   mysql_data:

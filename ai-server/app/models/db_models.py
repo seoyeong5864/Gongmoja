@@ -1,7 +1,8 @@
 from datetime import datetime
 from enum import Enum as PyEnum
 
-from sqlalchemy import BigInteger, Boolean, DateTime, Enum, ForeignKey, Integer, Numeric, SmallInteger, String
+from sqlalchemy import BigInteger, Boolean, DateTime, Enum, ForeignKey, Integer, Numeric, SmallInteger, String, Text
+from sqlalchemy.dialects.mysql import JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -106,5 +107,19 @@ class CompanyFinance(Base):
     net_income: Mapped[int] = mapped_column(BigInteger, nullable=False)
 
     company: Mapped["Company"] = relationship("Company", back_populates="finances")
+
+
+class IpoAnalysis(Base):
+    __tablename__ = "ipo_analysis"
+
+    ipo_id: Mapped[int] = mapped_column(Integer, ForeignKey("ipo.ipo_id"), primary_key=True)
+    prospectus_sum: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    finance_summary: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    ai_rating: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    predict_revenue: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    risk_factors: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow)
+
+    ipo: Mapped["Ipo"] = relationship("Ipo")
 
 

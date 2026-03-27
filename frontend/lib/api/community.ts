@@ -45,6 +45,14 @@ export async function deleteReply(replyId: number): Promise<void> {
   await apiBrowser.delete<SpringApiResponse<string>>(`/community/replies/${replyId}`)
 }
 
+export async function updatePost(postId: number, data: { title: string; content: string }): Promise<void> {
+  await apiBrowser.put<SpringApiResponse<string>>(`/community/posts/${postId}`, data)
+}
+
+export async function deletePost(postId: number): Promise<void> {
+  await apiBrowser.delete<SpringApiResponse<string>>(`/community/posts/${postId}`)
+}
+
 export async function togglePostLike(postId: number): Promise<void> {
   await apiBrowser.post<SpringApiResponse<string>>(`/community/posts/${postId}/like`, {})
 }

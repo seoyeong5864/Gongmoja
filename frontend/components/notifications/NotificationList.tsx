@@ -27,8 +27,11 @@ function NotificationRow({ item }: { item: NotificationItem }) {
   const handleClick = () => {
     if (!item.isRead) markRead(item.notificationId)
     const isIpo = item.sourceType === 'IPO' || item.typeCode.startsWith('IPO_')
+    const isCommunity = item.typeCode === 'COMMENT' || item.typeCode === 'MENTION'
     if (isIpo && item.sourceId) {
       router.push(`/ipo/${item.sourceId}`)
+    } else if (isCommunity && item.sourceId) {
+      router.push(`/community/posts/${item.sourceId}`)
     }
   }
 

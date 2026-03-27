@@ -21,14 +21,14 @@ export function RealizedIpoList() {
                 <p className="font-semibold text-gray-900">{item.companyName}</p>
                 <p className="mt-0.5 text-xs text-gray-400">
                   실현 수익금{' '}
-                  <span className={item.realizedProfit >= 0 ? 'text-blue-500' : 'text-red-500'}>
+                  <span className={item.realizedProfit >= 0 ? 'text-red-500' : 'text-blue-500'}>
                     {item.realizedProfit >= 0 ? '+' : ''}{formatAmount(item.realizedProfit)}
                   </span>
                 </p>
               </div>
               <span
                 className={`text-lg font-bold ${
-                  item.profitRate >= 0 ? 'text-blue-500' : 'text-red-500'
+                  item.profitRate >= 0 ? 'text-red-500' : 'text-blue-500'
                 }`}
               >
                 {item.profitRate >= 0 ? '+' : ''}{item.profitRate}%

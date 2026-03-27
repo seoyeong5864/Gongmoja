@@ -16,6 +16,31 @@ class Settings(BaseSettings):
 
     # DART
     DART_API_KEY: str = ""
+    DART_RAW_BASE_DIR: str = "data/dart_raw"
+
+    # Chroma (서버 모드, docker-compose chroma 서비스)
+    CHROMA_HOST: str = ""
+    CHROMA_PORT: int = 8000
+    CHROMA_PERSIST_DIR: str = ""
+
+    # RAG / 임베딩
+    RAG_CHROMA_COLLECTION: str = "ipo_dart_filings"
+    RAG_CHUNK_SIZE: int = 900
+    RAG_CHUNK_OVERLAP: int = 120
+    RAG_EMBEDDING_BACKEND: str = "sentence_transformers"
+    RAG_SENTENCE_TRANSFORMER_MODEL: str = "paraphrase-multilingual-MiniLM-L12-v2"
+    RAG_OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
+    OPENAI_API_KEY: str = ""
+
+    # LLM (GMS proxy / Google)
+    GOOGLE_API_KEY: str = ""
+    GMS_API_KEY: str = ""
+    GMS_BASE_URL: str = "https://gms.ssafy.io/gmsapi/api.openai.com/v1"
+    GMS_CHAT_MODEL: str = "gpt-5.2"
+
+    RAG_SEED_SKIP_EXISTING: bool = True
+    RAG_SEED_IPO_DELAY_SEC: float = 0.35
+    RAG_SEED_EXPECT_IPO_COUNT: int = 0
 
     # DB
     MYSQL_HOST: str = "localhost"

@@ -10,5 +10,10 @@ htmlcov
 *.log
 data/raw/*
 !data/raw/.gitkeep
+data/dart_raw/**
+!data/dart_raw/.gitkeep
 chroma_data/
+data/chroma_host/
+data/chroma_persist/
+celerybeat-schedule
 *.db

@@ -77,11 +77,26 @@ export interface AnnualFinancial {
   opProfit: number | null
 }
 
+export interface ProspectusSum {
+  businessModel: string | null
+  marketStatus: string | null
+  coreProducts: string | null
+}
+
+export interface RiskFactorItem {
+  title: string
+  content: string
+}
+
+export interface RiskFactors {
+  risks: RiskFactorItem[]
+}
+
 export interface IpoAnalysis {
-  prospectusSum: string | null
-  financeSummary: string | null
+  prospectusSum: ProspectusSum | null
+  financeSummary: string[] | null
   annualFinancials: AnnualFinancial[]
   aiRating: string | null
   predictRevenue: number | null
-  riskFactors: string | null
+  riskFactors: RiskFactors | null
 }
