@@ -24,23 +24,71 @@ public class NewsService {
 
         try {
             Document doc = Jsoup.connect(url)
-                    .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36")
+                    .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36")
+                    .timeout(10000)
                     .get();
 
-            Elements newsItems = doc.select(".news_wrap");
+            // 네이버 최신 뉴스 검색 결과 구조 (Fender Renderer 대응)
+            // 1. 구형 구조 (news_area)
+            Elements items = doc.select(".news_area");
+            
+            // 2. 신형 구조 (sds-comps 또는 특정 data 속성 기반)
+            if (items.isEmpty()) {
+                items = doc.select("div[data-template-id='layout']");
+            }
 
-            for (Element item : newsItems) {
+            for (Element item : items) {
                 try {
-                    String title = item.select(".news_tit").attr("title");
-                    String link = item.select(".news_tit").attr("href");
-                    String summary = item.select(".news_dsc").text();
-                    String publisher = item.select(".info_group .info").first().text();
-                    String date = item.select(".info_group .info").last().text();
+                    // 제목 및 링크 추출
+                    Element titleLink = item.selectFirst("a.news_tit, a[target='_blank'][data-heatmap-target*='tit']");
+                    // 만약 여전히 안 잡히면 텍스트가 있는 가장 긴 링크 시도
+                    if (titleLink == null) {
+                        titleLink = item.select("a[href^='http']").stream()
+                                .filter(a -> a.text().length() > 10)
+                                .findFirst().orElse(null);
+                    }
                     
+                    if (titleLink == null) continue;
+
+                    String title = titleLink.text();
+                    String link = titleLink.attr("href");
+                    if (link.startsWith("#")) continue;
+
+                    // 요약 (Summary)
+                    String summary = "";
+                    Element desc = item.selectFirst(".news_dsc, .dsc_txt_wrap, div[data-sds-comp='EllipsisText']");
+                    if (desc != null) {
+                        summary = desc.text();
+                    }
+
+                    // 언론사 (Publisher)
+                    String publisher = "";
+                    Element press = item.selectFirst(".info_group a.press, .info_group .info, .sds-comps-profile-source-name");
+                    if (press != null) {
+                        publisher = press.text().trim();
+                    }
+
+                    // 날짜 (Date)
+                    String date = "";
+                    Elements infos = item.select(".info_group .info, .sds-comps-profile-source-date");
+                    if (!infos.isEmpty()) {
+                        date = infos.last().text();
+                    }
+
+                    // 썸ney일 (Thumbnail)
                     String thumbnailUrl = "";
-                    Element thumbImg = item.select(".dsc_thumb img").first();
-                    if (thumbImg != null) {
-                        thumbnailUrl = thumbImg.attr("src");
+                    Element img = item.selectFirst("img.thumb, img.api_get, img[data-sds-comp='RectangleImage']");
+                    if (img == null) {
+                        // 부모나 형제 요소에서 찾기 (가끔 구조가 분리됨)
+                        Element parent = item.parent();
+                        if (parent != null) {
+                            img = parent.selectFirst("img");
+                        }
+                    }
+                    
+                    if (img != null) {
+                        thumbnailUrl = img.attr("src");
+                        if (thumbnailUrl.isEmpty()) thumbnailUrl = img.attr("data-src");
                     }
 
                     newsList.add(NewsResponse.builder()
@@ -52,14 +100,13 @@ public class NewsService {
                             .thumbnailUrl(thumbnailUrl)
                             .build());
 
-                    // 최대 10개까지만 수집
                     if (newsList.size() >= 10) break;
                 } catch (Exception e) {
-                    log.error("뉴스 아이템 파싱 실패: " + e.getMessage());
+                    log.warn("기사 파싱 실패 (건너뜀): {}", e.getMessage());
                 }
             }
         } catch (IOException e) {
-            log.error("네이버 뉴스 크롤링 실패: " + e.getMessage());
+            log.error("뉴스 크롤링 오류: {}", e.getMessage());
         }
 
         return newsList;
