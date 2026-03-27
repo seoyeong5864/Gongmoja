@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   ChevronLeft, Info, Award, Zap, Star, ShieldCheck, Database,
@@ -55,20 +54,6 @@ export function BadgeManagementView() {
   const router = useRouter()
   const { data: badges } = useBadges()
   const { mutate: toggleBadge, variables: pendingBadgeId, isPending } = useToggleBadge()
-  const [activeIds, setActiveIds] = useState<Set<number>>(new Set())
-
-  const handleToggle = (badgeId: number) => {
-    setActiveIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(badgeId)) {
-        next.delete(badgeId)
-      } else {
-        next.add(badgeId)
-      }
-      return next
-    })
-    toggleBadge(badgeId)
-  }
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -98,7 +83,6 @@ export function BadgeManagementView() {
 
           {badges.map((badge) => {
             const Icon = getBadgeIcon(badge.code)
-            const isActive = activeIds.has(badge.badgeId)
 
             return (
               <div key={badge.badgeId} className="rounded-2xl bg-white p-4 shadow-sm">
@@ -137,9 +121,9 @@ export function BadgeManagementView() {
                   </div>
 
                   <Toggle
-                    checked={isActive}
+                    checked={badge.isActive}
                     disabled={!badge.isEarned || (isPending && pendingBadgeId === badge.badgeId)}
-                    onChange={() => handleToggle(badge.badgeId)}
+                    onChange={() => toggleBadge(badge.badgeId)}
                   />
                 </div>
               </div>
