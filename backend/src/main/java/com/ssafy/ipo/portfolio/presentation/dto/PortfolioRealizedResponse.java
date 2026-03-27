@@ -10,6 +10,7 @@ public record PortfolioRealizedResponse(
 ) {
 
     public record RealizedSubscription(
+            Integer ipoId,
             String companyName,
             int realizedProfit,
             BigDecimal profitRate,
@@ -27,7 +28,10 @@ public record PortfolioRealizedResponse(
                     .divide(BigDecimal.valueOf(ledger.getOfferingPrice()), 1, RoundingMode.HALF_UP)
                     : BigDecimal.ZERO;
 
+            Integer ipoId = ledger.getIpo() != null ? ledger.getIpo().getIpoId() : null;
+
             return new RealizedSubscription(
+                    ipoId,
                     ledger.getCompanyName(),
                     profit,
                     rate,

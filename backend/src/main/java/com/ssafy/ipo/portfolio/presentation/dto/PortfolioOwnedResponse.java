@@ -10,6 +10,7 @@ public record PortfolioOwnedResponse(
 ) {
 
     public record OwnedSubscription(
+            Integer ipoId,
             String companyName,
             int expectedProfit,
             BigDecimal profitRate,
@@ -27,7 +28,10 @@ public record PortfolioOwnedResponse(
                     .divide(BigDecimal.valueOf(ledger.getOfferingPrice()), 1, RoundingMode.HALF_UP)
                     : BigDecimal.ZERO;
 
+            Integer ipoId = ledger.getIpo() != null ? ledger.getIpo().getIpoId() : null;
+
             return new OwnedSubscription(
+                    ipoId,
                     ledger.getCompanyName(),
                     profit,
                     rate,

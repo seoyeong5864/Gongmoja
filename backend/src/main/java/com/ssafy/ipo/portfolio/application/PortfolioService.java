@@ -14,6 +14,7 @@ import com.ssafy.ipo.portfolio.presentation.dto.PortfolioHistoryResponse.Monthly
 import com.ssafy.ipo.portfolio.presentation.dto.PortfolioOwnedResponse;
 import com.ssafy.ipo.portfolio.presentation.dto.PortfolioRealizedResponse;
 import com.ssafy.ipo.portfolio.presentation.dto.PortfolioSummaryResponse;
+import org.springframework.data.domain.PageRequest;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -104,8 +105,9 @@ public class PortfolioService {
         int currentYear = LocalDate.now(ZoneId.of("Asia/Seoul")).getYear();
 
         Map<Integer, List<SubscriptionLedger>> byMonth = all.stream()
-                .filter(l -> l.getCreatedAt() != null && l.getCreatedAt().getYear() == currentYear)
-                .collect(Collectors.groupingBy(l -> l.getCreatedAt().getMonthValue()));
+                .filter(l -> l.getIpo() != null && l.getIpo().getListingDt() != null
+                        && l.getIpo().getListingDt().getYear() == currentYear)
+                .collect(Collectors.groupingBy(l -> l.getIpo().getListingDt().getMonthValue()));
 
         List<MonthlyHistory> monthlyHistory = new ArrayList<>();
         for (int month = 1; month <= 12; month++) {
@@ -150,7 +152,7 @@ public class PortfolioService {
 
         Set<String> existingNames = ledgerRepository.findCompanyNamesByMemberId(memberId);
 
-        List<Ipo> completedIpos = ipoRepository.findByStatus(IpoStatus.COMPLETED);
+        List<Ipo> completedIpos = ipoRepository.findByStatusOrderByListingDtDesc(IpoStatus.COMPLETED, PageRequest.of(0, 5));
 
         List<SubscriptionLedger> newLedgers = new ArrayList<>();
         for (Ipo ipo : completedIpos) {
@@ -171,6 +173,7 @@ public class PortfolioService {
 
             SubscriptionLedger ledger = SubscriptionLedger.builder()
                     .member(member)
+                    .ipo(ipo)
                     .companyName(companyName)
                     .allocationQuantity(qty)
                     .offeringPrice(offeringPrice)
