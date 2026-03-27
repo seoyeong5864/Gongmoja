@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { User, Heart, MessageCircle, MoreHorizontal, CornerDownRight, Pencil, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatRelativeTime } from '@/lib/utils/format'
+import { getBadgeColorByName } from '@/lib/utils/badge-color'
 import {
   usePosts,
   useCreatePost,
@@ -133,11 +134,14 @@ function ReplySectionLoader({ postId, currentUserNickname }: ReplySectionProps) 
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs font-semibold text-slate-800">{reply.authorNickname}</span>
-                      {reply.authorBadgeName && (
-                        <span className="rounded-full bg-yellow-200 px-2 py-0.5 text-xs font-semibold text-yellow-800">
-                          {reply.authorBadgeName}
-                        </span>
-                      )}
+                      {reply.authorBadgeName && (() => {
+                        const c = getBadgeColorByName(reply.authorBadgeName)
+                        return (
+                          <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', c.bg, c.text)}>
+                            {reply.authorBadgeName}
+                          </span>
+                        )
+                      })()}
                       {isAuthor && (
                         <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-500">작성자</span>
                       )}
@@ -396,11 +400,14 @@ export function CommunityTab({
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-sm font-semibold text-slate-800">{post.authorNickname}</span>
-                      {post.authorBadgeName && (
-                        <span className="rounded-full bg-yellow-200 px-2 py-0.5 text-xs font-semibold text-yellow-800">
-                          {post.authorBadgeName}
-                        </span>
-                      )}
+                      {post.authorBadgeName && (() => {
+                        const c = getBadgeColorByName(post.authorBadgeName)
+                        return (
+                          <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', c.bg, c.text)}>
+                            {post.authorBadgeName}
+                          </span>
+                        )
+                      })()}
                       <span className="text-xs text-gray-400">{formatRelativeTime(post.createdAt)}</span>
                     </div>
                   </div>
