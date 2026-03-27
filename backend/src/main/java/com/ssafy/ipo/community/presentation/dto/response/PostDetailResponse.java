@@ -18,6 +18,8 @@ public record PostDetailResponse(
     String authorNickname,
     @Schema(description = "작성자 프로필 이미지 URL")
     String authorProfile,
+    @Schema(description = "작성자 뱃지 이름", example = "프로청약러")
+    String authorBadgeName,
     @Schema(description = "좋아요 수", example = "10", requiredMode = Schema.RequiredMode.REQUIRED)
     Integer likeCount,
     @Schema(description = "댓글 수", example = "5", requiredMode = Schema.RequiredMode.REQUIRED)
@@ -35,6 +37,9 @@ public record PostDetailResponse(
                 post.getContent(),
                 post.getMember().getNickname(),
                 post.getMember().getProfile(),
+                post.getMember().getActiveBadge()
+                        .map(badge -> badge.getName())
+                        .orElse(null),
                 post.getLikeCount(),
                 post.getCommentCount(),
                 post.getCreatedAt(),

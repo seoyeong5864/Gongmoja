@@ -20,11 +20,16 @@ lxml>=5.2.0
 # 흥행 등급 (LLM)
 openai>=1.40.0
 langchain-openai>=0.2.0
+langchain-google-genai>=2.0.0
 
 # RAG / LLM (Phase 3)
 langchain>=0.3.0
 langchain-chroma>=0.1.0
-chromadb>=0.5.0
+langchain-text-splitters>=0.3.0
+# Chroma 서버 이미지(chromadb/chroma:0.5.23)와 클라이언트 버전 불일치 시
+# collection 생성에서 KeyError('_type') 같은 500 에러가 발생할 수 있어 고정한다.
+chromadb==0.5.23
+sentence-transformers>=2.2.0
 tiktoken>=0.7.0
 PyMuPDF>=1.24.0
 pdfplumber>=0.11.0

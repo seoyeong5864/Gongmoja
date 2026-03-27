@@ -43,8 +43,8 @@ export function useUpdateNotificationSettings() {
         queryClient.setQueryData(notificationKeys.settings(), context.previousSettings)
       }
     },
-    onSuccess: (updatedSettings) => {
-      queryClient.setQueryData(notificationKeys.settings(), updatedSettings)
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: notificationKeys.settings() })
     },
   })
 }
