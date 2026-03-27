@@ -14,6 +14,7 @@ import com.ssafy.ipo.portfolio.presentation.dto.PortfolioHistoryResponse.Monthly
 import com.ssafy.ipo.portfolio.presentation.dto.PortfolioOwnedResponse;
 import com.ssafy.ipo.portfolio.presentation.dto.PortfolioRealizedResponse;
 import com.ssafy.ipo.portfolio.presentation.dto.PortfolioSummaryResponse;
+import org.springframework.data.domain.PageRequest;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -150,7 +151,7 @@ public class PortfolioService {
 
         Set<String> existingNames = ledgerRepository.findCompanyNamesByMemberId(memberId);
 
-        List<Ipo> completedIpos = ipoRepository.findByStatus(IpoStatus.COMPLETED);
+        List<Ipo> completedIpos = ipoRepository.findByStatusOrderByListingDtDesc(IpoStatus.COMPLETED, PageRequest.of(0, 5));
 
         List<SubscriptionLedger> newLedgers = new ArrayList<>();
         for (Ipo ipo : completedIpos) {
@@ -171,6 +172,7 @@ public class PortfolioService {
 
             SubscriptionLedger ledger = SubscriptionLedger.builder()
                     .member(member)
+                    .ipo(ipo)
                     .companyName(companyName)
                     .allocationQuantity(qty)
                     .offeringPrice(offeringPrice)
