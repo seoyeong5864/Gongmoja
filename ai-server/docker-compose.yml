@@ -98,6 +98,8 @@ services:
       - ./data/chroma_persist:/data
     environment:
       - ANONYMIZED_TELEMETRY=False
+      - IS_PERSISTENT=TRUE
+      - PERSIST_DIRECTORY=/data
 
   # MySQL seed와 달리 Chroma는 SQL로 일괄 삽입 불가. scripts/run_chroma_full_seed.* 참고.
   # 컨테이너 안에서는 127.0.0.1이 컨테이너 자신이므로 MYSQL_HOST=mysql 고정(.env의 호스트용 설정 덮어씀).
