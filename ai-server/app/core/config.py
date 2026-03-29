@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     GOOGLE_API_KEY: str = ""
     GMS_API_KEY: str = ""
     GMS_BASE_URL: str = "https://gms.ssafy.io/gmsapi/api.openai.com/v1"
-    GMS_CHAT_MODEL: str = "gpt-5.2"
+    GMS_CHAT_MODEL: str = "gpt-4o"
 
     RAG_SEED_SKIP_EXISTING: bool = True
     RAG_SEED_IPO_DELAY_SEC: float = 0.35

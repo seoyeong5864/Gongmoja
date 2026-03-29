@@ -9,7 +9,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.core.database import get_sync_session
-from app.models.db_models import Company, Ipo, IpoBroker, Broker, CompanyFinance, IpoStatus
+from app.models.db_models import Company, Ipo, IpoBroker, Broker, IpoStatus
 from app.services import crawler, dart_client, kis_client
 from app.services.crawler import RawIpoData
 from app.services.company_filters import is_spac_company_name
@@ -66,30 +66,6 @@ async def save_ipos_to_db(db: AsyncSession, raw_ipos: list[RawIpoData]) -> None:
             if raw.sector:
                 company.sector = raw.sector[:50]
             await db.flush()
-
-        # 재무 정보 (CompanyFinance) - 기존 전체 삭제 후 최근 3개년치만 새로 저장
-        if raw.finances:
-            # 유효 연도만 필터링 (1000 ~ 현재 연도)
-            from datetime import date as _date
-            cur_year = _date.today().year
-            valid_years = sorted(
-                [yr for yr in raw.finances.keys() if 2000 <= yr <= cur_year],
-                reverse=True
-            )[:3]  # 최신 3개년만
-
-            if valid_years:
-                # 기존 재무 데이터 전체 삭제
-                await db.execute(delete(CompanyFinance).where(CompanyFinance.company_id == company.company_id))
-                for year in valid_years:
-                    fs = raw.finances[year]
-                    new_fin = CompanyFinance(
-                        company_id=company.company_id,
-                        base_year=year,
-                        revenue=fs.get("revenue", 0),
-                        op_profit=fs.get("op_profit", 0),
-                        net_income=fs.get("net_income", 0)
-                    )
-                    db.add(new_fin)
 
         # Ipo 조회 또는 생성
         res_ipo = await db.execute(select(Ipo).where(Ipo.company_id == company.company_id))

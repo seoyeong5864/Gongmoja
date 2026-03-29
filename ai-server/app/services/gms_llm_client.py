@@ -21,7 +21,7 @@ def gms_chat_completion(
     if not base:
         raise RuntimeError("GMS_BASE_URL 설정 필요")
 
-    model = (settings.GMS_CHAT_MODEL or "").strip() or "gpt-5.2"
+    model = (settings.GMS_CHAT_MODEL or "").strip() or "gpt-4o"
     url = f"{base}/chat/completions"
 
     payload = {
