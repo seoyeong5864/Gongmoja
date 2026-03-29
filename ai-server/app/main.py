@@ -18,6 +18,9 @@ from app.scheduler.tasks import (
     enrich_ipo_from_dart_task,
     enrich_putback_option_task,
     generate_ipo_analysis_task,
+    reconstruct_company_finance_from_txt_task,
+    run_analysis_pipeline_task,
+    seed_dart_rag_all_ipos_task,
 )
 from app.services.kis_client import get_access_token
 
@@ -101,11 +104,14 @@ async def internal_batch_trigger(x_internal_api_key: str | None = Header(default
         raise HTTPException(status_code=401, detail="Unauthorized")
 
     task_ids = {
+        "run_analysis_pipeline_task": run_analysis_pipeline_task.delay().id,
+        "seed_dart_rag_all_ipos_task": seed_dart_rag_all_ipos_task.delay().id,
         "collect_kis_ipo": collect_kis_ipo.delay().id,
         "crawl_38_communication": crawl_38_communication.delay().id,
         "enrich_ipo_from_dart_task": enrich_ipo_from_dart_task.delay().id,
         "enrich_putback_option_task": enrich_putback_option_task.delay().id,
         "enrich_ipo_brokers_task": enrich_ipo_brokers_task.delay().id,
+        "reconstruct_company_finance_from_txt_task": reconstruct_company_finance_from_txt_task.delay().id,
         "generate_ipo_analysis_task": generate_ipo_analysis_task.delay().id,
     }
     return {"status": "queued", "tasks": task_ids}
