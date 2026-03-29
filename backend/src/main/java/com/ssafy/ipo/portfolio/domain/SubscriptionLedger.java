@@ -1,5 +1,6 @@
 package com.ssafy.ipo.portfolio.domain;
 
+import com.ssafy.ipo.ipo.domain.Ipo;
 import com.ssafy.ipo.member.domain.Member;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -37,6 +38,10 @@ public class SubscriptionLedger {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "member_id", nullable = false)
     private Member member;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ipo_id")
+    private Ipo ipo;
 
     @Column(nullable = false, length = 100)
     private String companyName;

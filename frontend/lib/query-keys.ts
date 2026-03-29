@@ -14,6 +14,7 @@ export const ipoKeys = {
   header: (id: number) => [...ipoKeys.all, 'header', id] as const,
   overview: (id: number) => [...ipoKeys.all, 'overview', id] as const,
   analysis: (id: number) => [...ipoKeys.all, 'analysis', id] as const,
+  news: (id: number) => [...ipoKeys.all, 'news', id] as const,
 }
 
 export const notificationKeys = {
@@ -30,4 +31,14 @@ export const badgeKeys = {
 export const memberKeys = {
   all: ['member'] as const,
   name: () => [...memberKeys.all, 'name'] as const,
+}
+
+export const bookmarkKeys = {
+  all: ['bookmark'] as const,
+  list: () => [...bookmarkKeys.all, 'list'] as const,
+}
+
+export const newsKeys = {
+  all: ['news'] as const,
+  list: () => [...newsKeys.all, 'list'] as const,
 }

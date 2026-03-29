@@ -89,6 +89,7 @@ export interface RiskFactorItem {
 }
 
 export interface RiskFactors {
+  overallOpinion: string | null
   risks: RiskFactorItem[]
 }
 

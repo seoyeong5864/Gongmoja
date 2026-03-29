@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { User, ChevronRight, Clock, Bell, Lock } from 'lucide-react'
+import { User, ChevronRight, Clock, Bell, Lock, Award, Bookmark } from 'lucide-react'
 import { useLogout, useMemberName } from '@/hooks/queries/useMemberQueries'
 
 const MENU_ITEMS = [
@@ -10,6 +10,18 @@ const MENU_ITEMS = [
     label: '이름 변경',
     sub: null,
     href: '/settings/profile',
+  },
+  {
+    icon: Award,
+    label: '인증 뱃지 관리',
+    sub: null,
+    href: '/settings/badges',
+  },
+  {
+    icon: Bookmark,
+    label: '북마크 관리',
+    sub: null,
+    href: '/settings/bookmarks',
   },
   {
     icon: Bell,

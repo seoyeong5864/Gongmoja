@@ -4,6 +4,7 @@ export interface PostListItem {
   title: string
   content: string | null
   authorNickname: string
+  authorBadgeName: string | null
   likeCount: number
   commentCount: number
   createdAt: string
@@ -17,6 +18,7 @@ export interface PostDetail {
   content: string
   authorNickname: string
   authorProfile: string | null
+  authorBadgeName: string | null
   likeCount: number
   commentCount: number
   createdAt: string
@@ -27,6 +29,7 @@ export interface ReplyItem {
   replyId: number
   authorNickname: string
   authorProfile: string | null
+  authorBadgeName: string | null
   content: string
   likeCount: number
   createdAt: string

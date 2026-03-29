@@ -2,10 +2,11 @@
 
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, Heart, User, CornerDownRight, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { ChevronLeft, Heart, User, CornerDownRight, MoreHorizontal, Pencil, Trash2, X } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { cn } from '@/lib/utils'
 import { formatRelativeTime } from '@/lib/utils/format'
+import { getBadgeColorByName } from '@/lib/utils/badge-color'
 import {
   usePostDetail,
   useReplies,
@@ -17,7 +18,9 @@ import {
 } from '@/hooks/queries/useCommunityQueries'
 import { useMemberName } from '@/hooks/queries/useMemberQueries'
 import { apiBrowser } from '@/lib/api-client-browser'
+import { updatePost, deletePost } from '@/lib/api/community'
 import type { SpringApiResponse } from '@/types/api'
+import type { PostDetail } from '@/types/community'
 
 function renderContent(content: string) {
   const parts = content.split(/(@\S+)/g)
@@ -153,6 +156,14 @@ function ReplySection({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-semibold text-slate-800">{reply.authorNickname}</span>
+                    {reply.authorBadgeName && (() => {
+                      const c = getBadgeColorByName(reply.authorBadgeName)
+                      return (
+                        <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', c.bg, c.text)}>
+                          {reply.authorBadgeName}
+                        </span>
+                      )
+                    })()}
                     {isAuthor && (
                       <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-500">작성자</span>
                     )}
@@ -302,14 +313,55 @@ export function PostDetailView({ postId, isLoggedIn }: PostDetailViewProps) {
   const { data: post } = usePostDetail(postId)
   const { data: currentUserNickname } = useMemberName(isLoggedIn)
 
+  const [openPostMenu, setOpenPostMenu] = useState(false)
+  const [editingPost, setEditingPost] = useState<{ title: string; content: string } | null>(null)
+  const [deletingPost, setDeletingPost] = useState(false)
+
+  useEffect(() => {
+    if (!openPostMenu) return
+    const handler = () => setOpenPostMenu(false)
+    document.addEventListener('click', handler)
+    return () => document.removeEventListener('click', handler)
+  }, [openPostMenu])
+
+  const updatePostMutation = useMutation({
+    mutationFn: (data: { title: string; content: string }) => updatePost(postId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: communityKeys.post(postId) })
+      setEditingPost(null)
+    },
+  })
+
+  const deletePostMutation = useMutation({
+    mutationFn: () => deletePost(postId),
+    onSuccess: () => router.back(),
+  })
+
   const toggleLike = useMutation({
     mutationFn: () => apiBrowser.post<SpringApiResponse<string>>(`/community/posts/${postId}/like`, {}),
-    onSuccess: () => {
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: communityKeys.post(postId) })
+      const previous = queryClient.getQueryData<PostDetail>(communityKeys.post(postId))
+      queryClient.setQueryData<PostDetail>(communityKeys.post(postId), (old) =>
+        old
+          ? { ...old, isLiked: !old.isLiked, likeCount: old.isLiked ? old.likeCount - 1 : old.likeCount + 1 }
+          : old,
+      )
+      return { previous }
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(communityKeys.post(postId), context.previous)
+      }
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: communityKeys.post(postId) })
     },
   })
 
   if (!post) return null
+
+  const isPostAuthor = currentUserNickname != null && post.authorNickname === currentUserNickname
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -326,14 +378,68 @@ export function PostDetailView({ postId, isLoggedIn }: PostDetailViewProps) {
 
       <main className="scrollbar-hide flex-1 overflow-y-auto bg-white">
         <div className="px-4 py-5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gray-200">
-              <User className="size-5 text-gray-500" />
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gray-200">
+                <User className="size-5 text-gray-500" />
+              </div>
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-sm font-semibold text-slate-800">{post.authorNickname}</p>
+                  {post.authorBadgeName && (() => {
+                    const c = getBadgeColorByName(post.authorBadgeName)
+                    return (
+                      <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', c.bg, c.text)}>
+                        {post.authorBadgeName}
+                      </span>
+                    )
+                  })()}
+                </div>
+                <p className="text-xs text-gray-400">{formatRelativeTime(post.createdAt)}</p>
+              </div>
             </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-800">{post.authorNickname}</p>
-              <p className="text-xs text-gray-400">{formatRelativeTime(post.createdAt)}</p>
-            </div>
+
+            {isPostAuthor && (
+              <div className="relative">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setOpenPostMenu((prev) => !prev)
+                  }}
+                  className="flex size-8 items-center justify-center"
+                >
+                  <MoreHorizontal className="size-4 text-gray-400" />
+                </button>
+                {openPostMenu && (
+                  <div
+                    className="absolute right-0 top-8 z-20 min-w-25 rounded-xl bg-white py-1 shadow-lg ring-1 ring-gray-100"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      onClick={() => {
+                        setEditingPost({ title: post.title ?? '', content: post.content })
+                        setOpenPostMenu(false)
+                      }}
+                      className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
+                    >
+                      <Pencil className="size-4 text-gray-400" />
+                      수정
+                    </button>
+                    <div className="mx-3 h-px bg-gray-100" />
+                    <button
+                      onClick={() => {
+                        setDeletingPost(true)
+                        setOpenPostMenu(false)
+                      }}
+                      className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50"
+                    >
+                      <Trash2 className="size-4 text-gray-400" />
+                      삭제
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {post.title && <h2 className="mt-4 text-base font-bold text-slate-900">{post.title}</h2>}
@@ -358,6 +464,79 @@ export function PostDetailView({ postId, isLoggedIn }: PostDetailViewProps) {
           <ReplySection postId={postId} currentUserNickname={currentUserNickname} />
         </Suspense>
       </main>
+
+      {/* 게시글 수정 composer */}
+      {editingPost !== null && (
+        <div className="fixed inset-0 z-50 flex justify-center">
+          <div className="flex h-full w-full max-w-107.5 flex-col bg-white">
+            <div className="flex shrink-0 items-center border-b border-gray-100 px-4 py-3">
+              <span className="flex-1 text-sm font-semibold text-slate-800">게시글 수정</span>
+              <button
+                onClick={() => setEditingPost(null)}
+                className="flex size-8 items-center justify-center rounded-full hover:bg-gray-100"
+              >
+                <X className="size-5 text-gray-500" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4">
+              <input
+                type="text"
+                value={editingPost.title}
+                onChange={(e) => setEditingPost((prev) => prev ? { ...prev, title: e.target.value } : null)}
+                placeholder="(선택) 제목을 입력해주세요"
+                className="w-full text-sm font-semibold text-slate-800 outline-none placeholder:font-normal placeholder:text-gray-400"
+              />
+              <textarea
+                value={editingPost.content}
+                onChange={(e) => setEditingPost((prev) => prev ? { ...prev, content: e.target.value } : null)}
+                placeholder="내용을 입력해주세요"
+                rows={10}
+                maxLength={2000}
+                className="mt-3 w-full resize-none text-sm leading-relaxed text-slate-700 outline-none placeholder:text-gray-400"
+              />
+            </div>
+            <div className="shrink-0 border-t border-gray-100 px-4 pb-6 pt-3">
+              <div className="flex items-center justify-end">
+                <button
+                  onClick={() => updatePostMutation.mutate(editingPost)}
+                  disabled={!editingPost.content.trim() || updatePostMutation.isPending}
+                  className={cn(
+                    'rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors',
+                    editingPost.content.trim() ? 'bg-blue-500 text-white hover:bg-blue-600' : 'bg-gray-200 text-gray-400',
+                  )}
+                >
+                  저장
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 게시글 삭제 확인 모달 */}
+      {deletingPost && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 px-6 pb-8">
+          <div className="w-full max-w-97.5 rounded-2xl bg-white p-6">
+            <h3 className="text-base font-bold text-slate-900">이 게시글을 삭제할까요?</h3>
+            <p className="mt-1 text-sm text-gray-500">삭제한 게시글은 다시 되살릴 수 없어요.</p>
+            <div className="mt-5 flex gap-3">
+              <button
+                onClick={() => setDeletingPost(false)}
+                className="flex-1 rounded-xl bg-gray-100 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-200"
+              >
+                닫기
+              </button>
+              <button
+                onClick={() => deletePostMutation.mutate()}
+                disabled={deletePostMutation.isPending}
+                className="flex-1 rounded-xl bg-rose-400 py-3 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+              >
+                삭제하기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

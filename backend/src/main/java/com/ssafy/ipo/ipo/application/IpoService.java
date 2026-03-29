@@ -105,4 +105,10 @@ public class IpoService {
         List<Ipo> ipos = ipoRepository.findIposScheduledBetween(startOfMonth, endOfMonth);
         return IpoScheduleResponse.of(ipos, LocalDateTime.now(ZoneId.of("Asia/Seoul")), bookmarkedIpoIds);
     }
+
+    public String getCompanyName(Integer ipoId) {
+        return ipoRepository.findByIdWithCompany(ipoId)
+                .map(ipo -> ipo.getCompany().getCompanyName())
+                .orElseThrow(() -> new GeneralException(ErrorStatus.IPO_NOT_FOUND));
+    }
 }

@@ -21,6 +21,30 @@ export function MyPortfolio({ isLoggedIn }: Props) {
 function PortfolioData() {
   const { data: portfolio } = usePortfolioReport()
 
+  if (portfolio.totalParticipationCount === 0) {
+    return (
+      <section className="px-4 pt-4">
+        <div className="mb-3 flex items-center gap-1">
+          <span className="text-sm font-bold">전체 성과</span>
+        </div>
+        <Link href="/portfolio">
+          <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-6 text-center shadow-sm">
+            <div className="flex size-12 items-center justify-center rounded-full bg-blue-50">
+              <TrendingUp className="size-5 text-blue-500" />
+            </div>
+            <div>
+              <p className="font-semibold text-slate-900">마이데이터 연동하기</p>
+              <p className="mt-1 text-xs text-gray-400">나의 투자 성과를 한눈에 확인하세요.</p>
+            </div>
+            <div className="w-full rounded-xl bg-blue-500 py-3 text-sm font-semibold text-white">
+              연동하기
+            </div>
+          </div>
+        </Link>
+      </section>
+    )
+  }
+
   return (
     <section className="px-4 pt-4">
       <div className="mb-3 flex items-center gap-1">

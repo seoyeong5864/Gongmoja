@@ -3,14 +3,17 @@ package com.ssafy.ipo.ipo.presentation;
 import com.ssafy.ipo.common.presentation.OptionalMemberId;
 import com.ssafy.ipo.common.presentation.response.ApiResponse;
 import com.ssafy.ipo.ipo.application.IpoService;
+import com.ssafy.ipo.ipo.application.NewsService;
 import com.ssafy.ipo.ipo.presentation.dto.response.IpoAnalysisResponse;
 import com.ssafy.ipo.ipo.presentation.dto.response.IpoDetailHeaderResponse;
 import com.ssafy.ipo.ipo.presentation.dto.response.IpoOverviewResponse;
 import com.ssafy.ipo.ipo.presentation.dto.response.IpoScheduleResponse;
+import com.ssafy.ipo.ipo.presentation.dto.response.NewsResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.YearMonth;
 import java.util.Date;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -28,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class IpoController {
 
     private final IpoService ipoService;
+    private final NewsService newsService;
 
     @Operation(summary = "이번주 공모주 일정 조회", description = "이번 주(월~금) 기간에 해당하는 공모주 일정을 반환합니다. "
             + "북마크한 공모주가 상단에 정렬되며, 증권사별 경쟁률은 실시간 경쟁률 우선, 없을 경우 예상 경쟁률로 반환됩니다.")
@@ -61,6 +65,14 @@ public class IpoController {
     public ApiResponse<IpoAnalysisResponse> getIpoAnalysis(
             @PathVariable Integer ipoId) {
         return ApiResponse.onSuccess(ipoService.getIpoAnalysis(ipoId));
+    }
+
+    @Operation(summary = "공모주 상세 - 뉴스 탭 조회", description = "기업명 기반 뉴스 검색 결과를 반환합니다.")
+    @GetMapping("/{ipoId}/news")
+    public ApiResponse<List<NewsResponse>> getIpoNews(
+            @PathVariable Integer ipoId) {
+        String companyName = ipoService.getCompanyName(ipoId);
+        return ApiResponse.onSuccess(newsService.getIpoNews(companyName));
     }
 
     @Operation(summary = "월별 공모주 일정 조회", description = "이번 달 기간에 해당하는 공모주 일정을 반환합니다. "

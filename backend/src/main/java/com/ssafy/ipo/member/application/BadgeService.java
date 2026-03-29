@@ -31,22 +31,26 @@ public class BadgeService {
     public List<BadgeResponse> getMyBadges(Integer memberId) {
         List<Badge> allBadges = badgeRepository.findAll();
 
-        Map<Integer, Boolean> earnedMap = memberBadgeRepository.findByMemberMemberId(memberId)
+        Map<Integer, MemberBadge> memberBadgeMap = memberBadgeRepository.findByMemberMemberId(memberId)
                 .stream()
                 .collect(Collectors.toMap(
                         mb -> mb.getBadge().getBadgeId(),
-                        MemberBadge::getIsEarned
+                        mb -> mb
                 ));
 
         return allBadges.stream()
-                .map(badge -> new BadgeResponse(
-                        badge.getBadgeId(),
-                        badge.getCode(),
-                        badge.getName(),
-                        badge.getDescription(),
-                        badge.getIconUrl(),
-                        earnedMap.getOrDefault(badge.getBadgeId(), false)
-                ))
+                .map(badge -> {
+                    MemberBadge mb = memberBadgeMap.get(badge.getBadgeId());
+                    return new BadgeResponse(
+                            badge.getBadgeId(),
+                            badge.getCode(),
+                            badge.getName(),
+                            badge.getDescription(),
+                            badge.getIconUrl(),
+                            mb != null && mb.getIsEarned(),
+                            mb != null && mb.getIsActive()
+                    );
+                })
                 .toList();
     }
 
@@ -57,12 +61,14 @@ public class BadgeService {
                 .filter(MemberBadge::getIsEarned)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.BADGE_NOT_EARNED));
 
+        // 같은 뱃지를 다시 누른 경우 → 해제만 (토글) — deactivate 이전에 체크해야 함
+        boolean wasActive = target.getIsActive();
+
         // 기존 active 뱃지 해제
         memberBadgeRepository.findByMemberMemberIdAndIsActiveTrue(memberId)
                 .ifPresent(MemberBadge::deactivate);
 
-        // 같은 뱃지를 다시 누른 경우 → 해제만 (토글)
-        if (target.getIsActive()) {
+        if (wasActive) {
             return;
         }
 

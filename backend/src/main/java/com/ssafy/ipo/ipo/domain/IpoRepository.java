@@ -1,5 +1,6 @@
 package com.ssafy.ipo.ipo.domain;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -36,4 +37,7 @@ public interface IpoRepository extends JpaRepository<Ipo, Integer> {
 
     @Query("SELECT i FROM Ipo i JOIN FETCH i.company WHERE i.status = :status")
     List<Ipo> findByStatus(@Param("status") IpoStatus status);
+
+    @Query("SELECT i FROM Ipo i JOIN FETCH i.company WHERE i.status = :status ORDER BY i.listingDt DESC")
+    List<Ipo> findByStatusOrderByListingDtDesc(@Param("status") IpoStatus status, Pageable pageable);
 }

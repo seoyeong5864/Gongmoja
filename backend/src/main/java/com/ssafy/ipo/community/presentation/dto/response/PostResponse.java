@@ -14,6 +14,8 @@ public record PostResponse(
     String title,
     @Schema(description = "작성자 닉네임", example = "김싸피")
     String authorNickname,
+    @Schema(description = "작성자 뱃지 이름", example = "프로청약러")
+    String authorBadgeName,
     @Schema(description = "좋아요 수", example = "10")
     Integer likeCount,
     @Schema(description = "댓글 수", example = "5")
@@ -27,6 +29,9 @@ public record PostResponse(
                 post.getCompany().getCompanyName(),
                 post.getTitle(),
                 post.getMember().getNickname(),
+                post.getMember().getActiveBadge()
+                        .map(badge -> badge.getName())
+                        .orElse(null),
                 post.getLikeCount(),
                 post.getCommentCount(),
                 post.getCreatedAt()

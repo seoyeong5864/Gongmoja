@@ -6,4 +6,5 @@ export interface BadgeItem {
   description: string
   iconUrl: string
   isEarned: boolean
+  isActive: boolean
 }

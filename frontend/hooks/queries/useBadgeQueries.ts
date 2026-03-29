@@ -1,6 +1,6 @@
 'use client'
 
-import { useSuspenseQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useSuspenseQuery, useMutation, useQueryClient, useIsFetching } from '@tanstack/react-query'
 import { apiBrowser } from '@/lib/api-client-browser'
 import { badgeKeys } from '@/lib/query-keys'
 import type { BadgeItem } from '@/types/badge'
@@ -15,6 +15,10 @@ export function useBadges() {
         .then((r) => r.result),
     staleTime: 1000 * 60 * 5,
   })
+}
+
+export function useBadgeIsFetching() {
+  return useIsFetching({ queryKey: badgeKeys.list() }) > 0
 }
 
 export function useToggleBadge() {

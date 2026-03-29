@@ -59,8 +59,8 @@ export function useFcm() {
       // 알림 목록 쿼리 무효화 → 헤더 뱃지 카운트 즉시 갱신
       queryClient.invalidateQueries({ queryKey: notificationKeys.list() })
 
-      const title = payload.notification?.title ?? '알림'
-      const body = payload.notification?.body ?? ''
+      const title = payload.data?.title ?? payload.notification?.title ?? '알림'
+      const body = payload.data?.body ?? payload.notification?.body ?? ''
       if (Notification.permission === 'granted') {
         new Notification(title, {
           body,

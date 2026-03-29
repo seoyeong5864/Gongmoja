@@ -22,5 +22,9 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
             + "ORDER BY p.createdAt DESC")
     List<Post> findAllActiveByCompanyId(@Param("companyId") Integer companyId);
 
-    Optional<Post> findByPostIdAndIsDeletedFalse(Integer postId);
+    @Query("SELECT p FROM Post p "
+            + "JOIN FETCH p.company "
+            + "JOIN FETCH p.member "
+            + "WHERE p.postId = :postId AND p.isDeleted = false")
+    Optional<Post> findByPostIdAndIsDeletedFalse(@Param("postId") Integer postId);
 }

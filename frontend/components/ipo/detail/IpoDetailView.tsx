@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState } from 'react'
+import { Suspense, useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, Check, Pencil } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -10,6 +10,7 @@ import { getIpoDetailHeaderBrowser, getIpoOverviewBrowser, getIpoAnalysisBrowser
 import { CompanyAnalysisTab } from '@/components/ipo/detail/CompanyAnalysisTab'
 import { InvestmentRiskTab } from '@/components/ipo/detail/InvestmentRiskTab'
 import { CommunityTab } from '@/components/ipo/detail/CommunityTab'
+import { IpoNewsTab } from '@/components/ipo/detail/IpoNewsTab'
 
 const TOP_TABS = ['상세정보', '뉴스', '커뮤니티'] as const
 const DETAIL_TABS = ['공모정보', '기업분석', '투자위험'] as const
@@ -75,6 +76,13 @@ export function IpoDetailView({ stockId, isLoggedIn, defaultTab }: IpoDetailView
     ? (defaultTab as TopTab)
     : '상세정보'
   const [activeTopTab, setActiveTopTab] = useState<TopTab>(initialTab)
+
+  useEffect(() => {
+    const tab = (TOP_TABS as readonly string[]).includes(defaultTab ?? '')
+      ? (defaultTab as TopTab)
+      : '상세정보'
+    setActiveTopTab(tab)
+  }, [defaultTab])
   const [activeDetailTab, setActiveDetailTab] = useState<DetailTab>('공모정보')
   const [showComposer, setShowComposer] = useState(false)
 
@@ -116,7 +124,10 @@ export function IpoDetailView({ stockId, isLoggedIn, defaultTab }: IpoDetailView
         {TOP_TABS.map((tab) => (
           <button
             key={tab}
-            onClick={() => setActiveTopTab(tab)}
+            onClick={() => {
+              setActiveTopTab(tab)
+              router.replace(`/ipo/${ipoId}?tab=${encodeURIComponent(tab)}`, { scroll: false })
+            }}
             className={cn(
               'flex-1 py-3 text-sm font-medium transition-colors',
               activeTopTab === tab
@@ -398,9 +409,9 @@ export function IpoDetailView({ stockId, isLoggedIn, defaultTab }: IpoDetailView
 
         {/* 뉴스 탭 */}
         {activeTopTab === '뉴스' && (
-          <div className="flex items-center justify-center py-16 text-sm text-gray-400">
-            준비 중입니다.
-          </div>
+          <Suspense fallback={<div className="py-8 text-center text-sm text-gray-400">불러오는 중...</div>}>
+            <IpoNewsTab ipoId={ipoId} />
+          </Suspense>
         )}
 
         {/* 커뮤니티 탭 */}

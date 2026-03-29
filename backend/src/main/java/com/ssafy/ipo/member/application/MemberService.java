@@ -51,7 +51,7 @@ public class MemberService {
     public String getMemberName(Integer memberId) {
         Member member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_FOUND));
-        return member.getName();
+        return member.getNickname();
     }
 
     public record MemberResult(Member member, boolean isNew) {
