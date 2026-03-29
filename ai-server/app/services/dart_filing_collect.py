@@ -193,6 +193,11 @@ def safe_company_dir_name(company_name: str, max_len: int = 180) -> str:
     return (s or "unknown")[:max_len]
 
 
+def dart_raw_folder_name_for_ipo(company_name: str, ipo_id: int) -> str:
+    """data/dart_raw 하위 디렉터리명: 회사명과 ipo_id 조합(동명 충돌 방지)."""
+    return safe_company_dir_name(f"{(company_name or '').strip()}_{ipo_id}")
+
+
 def collect_pdf_for_corp_code(
     corp_code: str,
     bgn_de: str,
@@ -202,6 +207,7 @@ def collect_pdf_for_corp_code(
     base_dir: Path | None = None,
     ipo_id: int | None = None,
     log_label: str | None = None,
+    storage_subdir: str | None = None,
 ) -> DartFilingCollectResult:
     cc = normalize_corp_code(corp_code)
     rows = fetch_all_disclosure_rows(cc, bgn_de, end_de)
@@ -217,7 +223,10 @@ def collect_pdf_for_corp_code(
         follow_redirects=True,
     ) as client:
         for cand in candidates:
-            dest_dir = base / cand.rcept_no
+            if storage_subdir:
+                dest_dir = base / safe_company_dir_name(storage_subdir)
+            else:
+                dest_dir = base / cand.rcept_no
             dest = dest_dir / "filing.pdf"
             try:
                 skipped = False
@@ -255,10 +264,12 @@ def collect_pdf_for_ipo(
     end_de: str | None = None,
     skip_if_exists: bool = True,
     base_dir: Path | None = None,
+    use_company_folder: bool = True,
 ) -> DartFilingCollectResult:
     target = resolve_ipo_dart_target(ipo_id)
     if bgn_de is None or end_de is None:
         bgn_de, end_de = default_date_window_for_ipo(ipo_id)
+    subdir = dart_raw_folder_name_for_ipo(target.company_name, ipo_id) if use_company_folder else None
     return collect_pdf_for_corp_code(
         target.corp_code,
         bgn_de,
@@ -267,6 +278,7 @@ def collect_pdf_for_ipo(
         base_dir=base_dir,
         ipo_id=ipo_id,
         log_label=f"ipo_id={ipo_id}",
+        storage_subdir=subdir,
     )
 
 

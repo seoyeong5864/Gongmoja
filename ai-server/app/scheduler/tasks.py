@@ -16,12 +16,35 @@ from app.services.ipo_service import (
 )
 from app.services.kis_client import collect_and_save_kis_ipo as _collect_and_save_kis_ipo
 from app.services.company_filters import is_spac_company_name
+from app.services.finance_reconstruct_service import (
+    reconstruct_company_finance_all_from_txt as _reconstruct_company_finance_all_from_txt,
+)
 from app.services.prospectus_summary_service import generate_and_save_prospectus_summary
+from app.services.rag_service import batch_seed_dart_rag_for_all_ipos as _batch_seed_dart_rag_for_all_ipos
 
 
 @celery_app.task(bind=True)
 def health_check(self):
     return {"status": "ok", "broker": "connected"}
+
+
+@celery_app.task(bind=True)
+def seed_dart_rag_all_ipos_task(self, force_refresh: bool = False):
+    """전 IPO DART PDF·TXT 저장 및 Chroma 적재 (크롤/분석 배치보다 먼저 실행 권장)."""
+    try:
+        return _batch_seed_dart_rag_for_all_ipos(force_refresh=force_refresh)
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+@celery_app.task(bind=True)
+def reconstruct_company_finance_from_txt_task(self):
+    """DART TXT 기반으로 company_finance를 재구성한다."""
+    try:
+        result = _reconstruct_company_finance_all_from_txt(only_missing=True)
+        return {"status": "ok", **result}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
 
 
 @celery_app.task(bind=True)
@@ -87,6 +110,7 @@ def crawl_38_communication(self):
 
 def _select_eligible_ipo_ids_for_analysis(*, limit: int = 0) -> list[int]:
     now = datetime.now()
+    cutoff_listing_dt = datetime(2026, 1, 1)
     s = get_sync_session()
     try:
         stmt = (
@@ -94,18 +118,32 @@ def _select_eligible_ipo_ids_for_analysis(*, limit: int = 0) -> list[int]:
             .join(Company, Company.company_id == Ipo.company_id)
             .outerjoin(IpoAnalysis, IpoAnalysis.ipo_id == Ipo.ipo_id)
             .where(
-                and_(
-                    Ipo.df_end_dt.is_not(None),
-                    Ipo.df_end_dt <= now,
-                    Ipo.inst_comp_rate.is_not(None),
-                    Ipo.pledge_rate.is_not(None),
-                    or_(
-                        IpoAnalysis.ipo_id.is_(None),
-                        IpoAnalysis.prospectus_sum.is_(None),
-                        IpoAnalysis.finance_summary.is_(None),
-                        IpoAnalysis.risk_factors.is_(None),
-                        IpoAnalysis.ai_rating.is_(None),
-                        IpoAnalysis.predict_revenue.is_(None),
+                or_(
+                    and_(
+                        Ipo.df_end_dt.is_not(None),
+                        Ipo.listing_dt.is_(None),
+                        Ipo.df_end_dt >= cutoff_listing_dt,
+                        or_(
+                            IpoAnalysis.ipo_id.is_(None),
+                            IpoAnalysis.prospectus_sum.is_(None),
+                            IpoAnalysis.finance_summary.is_(None),
+                        ),
+                    ),
+                    and_(
+                        Ipo.df_end_dt.is_not(None),
+                        Ipo.df_end_dt <= now,
+                        Ipo.listing_dt.is_not(None),
+                        Ipo.listing_dt >= cutoff_listing_dt,
+                        Ipo.inst_comp_rate.is_not(None),
+                        Ipo.pledge_rate.is_not(None),
+                        or_(
+                            IpoAnalysis.ipo_id.is_(None),
+                            IpoAnalysis.prospectus_sum.is_(None),
+                            IpoAnalysis.finance_summary.is_(None),
+                            IpoAnalysis.risk_factors.is_(None),
+                            IpoAnalysis.ai_rating.is_(None),
+                            IpoAnalysis.predict_revenue.is_(None),
+                        ),
                     ),
                 )
             )
@@ -121,7 +159,11 @@ def _select_eligible_ipo_ids_for_analysis(*, limit: int = 0) -> list[int]:
 
 @celery_app.task(bind=True)
 def generate_ipo_analysis_task(self, limit: int = 0):
-    """수요예측 종료(DF end) 후 데이터가 채워진 IPO를 대상으로 LLM 분석을 생성하고 DB에 저장."""
+    """상장일 미정 IPO는 prospectus/finance만 선행 생성하고, 상장일 확정 IPO는 수요예측 종료 후 전체 분석을 생성한다."""
+    return _run_generate_ipo_analysis(limit=limit)
+
+
+def _run_generate_ipo_analysis(*, limit: int = 0) -> dict:
     try:
         ipo_ids = _select_eligible_ipo_ids_for_analysis(limit=limit)
         if not ipo_ids:
@@ -138,3 +180,31 @@ def generate_ipo_analysis_task(self, limit: int = 0):
         return {"status": "ok" if fail == 0 else "partial", "count": len(ipo_ids), "ok": ok, "fail": fail}
     except Exception as e:
         return {"status": "error", "message": str(e)}
+
+
+@celery_app.task(bind=True)
+def run_analysis_pipeline_task(self, force_refresh: bool = False, limit: int = 0):
+    """
+    분석 파이프라인 순차 보장 실행:
+    1) DART RAG 시드 -> 2) company_finance 재구성 -> 3) IPO 분석
+    """
+    seed = seed_dart_rag_all_ipos_task.run(force_refresh=force_refresh)  # type: ignore[attr-defined]
+    if seed.get("status") == "error":
+        return {"status": "error", "step": "seed_dart_rag_all_ipos_task", "result": seed}
+
+    finance = reconstruct_company_finance_from_txt_task.run()  # type: ignore[attr-defined]
+    if finance.get("status") == "error":
+        return {"status": "error", "step": "reconstruct_company_finance_from_txt_task", "result": finance}
+
+    analysis = _run_generate_ipo_analysis(limit=limit)
+    if analysis.get("status") == "error":
+        return {"status": "error", "step": "generate_ipo_analysis_task", "result": analysis}
+
+    return {
+        "status": "ok",
+        "pipeline": {
+            "seed_dart_rag_all_ipos_task": seed,
+            "reconstruct_company_finance_from_txt_task": finance,
+            "generate_ipo_analysis_task": analysis,
+        },
+    }
