@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -10,9 +11,17 @@ import chromadb
 from chromadb.utils import embedding_functions
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from loguru import logger
+from sqlalchemy import select
 
 from app.core.config import settings
-from app.services.dart_filing_collect import collect_pdf_for_ipo, resolve_ipo_dart_target
+from app.core.database import get_sync_session
+from app.models.db_models import Company, Ipo
+from app.services.company_filters import is_spac_company_name
+from app.services.dart_filing_collect import (
+    collect_pdf_for_ipo,
+    dart_raw_folder_name_for_ipo,
+    resolve_ipo_dart_target,
+)
 from app.services.dart_text_extract import extract_text_from_pdf_bytes
 
 
@@ -131,8 +140,15 @@ def ingest_dart_filing_for_ipo(
     force_download: bool = False,
 ) -> dict[str, Any]:
     target = resolve_ipo_dart_target(ipo_id)
-    filing = collect_pdf_for_ipo(ipo_id, skip_if_exists=not force_download)
-    text = extract_text_from_pdf_bytes(Path(filing.saved_path).read_bytes())
+    filing = collect_pdf_for_ipo(
+        ipo_id,
+        skip_if_exists=not force_download,
+        use_company_folder=True,
+    )
+    pdf_path = Path(filing.saved_path)
+    text = extract_text_from_pdf_bytes(pdf_path.read_bytes())
+    txt_path = pdf_path.parent / "filing.txt"
+    txt_path.write_text(text, encoding="utf-8")
     return ingest_dart_body_text_for_rag(
         text,
         ipo_id=ipo_id,
@@ -143,6 +159,72 @@ def ingest_dart_filing_for_ipo(
         company_name=target.company_name,
         corp_code=target.corp_code,
     )
+
+
+def batch_seed_dart_rag_for_all_ipos(
+    *,
+    delay_sec: float | None = None,
+    force_refresh: bool = False,
+) -> dict[str, Any]:
+    """
+    ipo 전 종목에 대해 DART 본문 PDF 수집 → 회사명 기준 폴더에 PDF/TXT 저장 → Chroma 적재.
+    RAG_SEED_SKIP_EXISTING=True이면 PDF·TXT·Chroma가 이미 있으면 해당 종목은 건너뜀.
+    """
+    d = delay_sec if delay_sec is not None else settings.RAG_SEED_IPO_DELAY_SEC
+    if not (settings.DART_API_KEY or "").strip():
+        return {
+            "status": "skip",
+            "message": "DART_API_KEY not set",
+            "ok": 0,
+            "fail": 0,
+            "skipped": 0,
+            "total": 0,
+        }
+
+    session = get_sync_session()
+    try:
+        rows = list(
+            session.execute(
+                select(Ipo.ipo_id, Company.company_name)
+                .join(Company, Company.company_id == Ipo.company_id)
+                .order_by(Ipo.ipo_id.asc())
+            ).all()
+        )
+    finally:
+        session.close()
+
+    ok = fail = skipped = 0
+    for ipo_id, company_name in rows:
+        if is_spac_company_name(company_name):
+            skipped += 1
+            continue
+        if settings.RAG_SEED_SKIP_EXISTING and not force_refresh:
+            if chroma_has_chunks_for_ipo(ipo_id):
+                try:
+                    t = resolve_ipo_dart_target(ipo_id)
+                    folder = dart_raw_folder_name_for_ipo(t.company_name, ipo_id)
+                    p = Path(settings.DART_RAW_BASE_DIR) / folder
+                    if (p / "filing.pdf").is_file() and (p / "filing.txt").is_file():
+                        skipped += 1
+                        continue
+                except Exception:
+                    pass
+        try:
+            ingest_dart_filing_for_ipo(ipo_id, force_download=force_refresh)
+            ok += 1
+        except Exception as e:
+            logger.warning("batch_seed_dart_rag ipo_id={} err={}", ipo_id, e)
+            fail += 1
+        if d > 0:
+            time.sleep(d)
+
+    return {
+        "status": "ok",
+        "total": len(rows),
+        "ok": ok,
+        "fail": fail,
+        "skipped": skipped,
+    }
 
 
 def chroma_has_chunks_for_ipo(ipo_id: int) -> bool:
